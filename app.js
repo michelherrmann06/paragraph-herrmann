@@ -93,7 +93,10 @@ const W = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.
 const DECAY = -0.5, FACTOR = 19 / 81, MIN = 60000, DAY = 86400000;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const retr = (t, s) => Math.pow(1 + FACTOR * t / s, DECAY);
-const ivlDays = s => clamp(Math.round(s / FACTOR * (Math.pow(S.settings.retention || 0.9, 1 / DECAY) - 1)), 1, 36500);
+const ivlRaw = s => clamp(Math.round(s / FACTOR * (Math.pow(S.settings.retention || 0.9, 1 / DECAY) - 1)), 1, 36500);
+/* Zufallsstreuung wie in ts-fsrs, damit nicht alle Karten am selben Tag fällig werden */
+function fuzz(ivl) { if (ivl < 2.5) return ivl; let delta = 1; for (const [a, b, f] of [[2.5, 7, 0.15], [7, 20, 0.1], [20, Infinity, 0.05]]) delta += f * Math.max(Math.min(ivl, b) - a, 0); const lo = Math.max(2, Math.round(ivl - delta)), hi = Math.min(36500, Math.round(ivl + delta)); return Math.floor(Math.random() * (hi - lo + 1) + lo); }
+const ivlDays = s => fuzz(ivlRaw(s));
 const initS = g => Math.max(W[g - 1], 0.1);
 const initD = g => clamp(W[4] - Math.exp(W[5] * (g - 1)) + 1, 1, 10);
 const nextD = (d, g) => { const d2 = d + (-W[6] * (g - 3)) * (10 - d) / 9; return clamp(W[7] * initD(4) + (1 - W[7]) * d2, 1, 10); };
@@ -113,7 +116,7 @@ function preview(c, now = Date.now()) {
   }
   const sh = recallS(d, s, r, 2), sg = recallS(d, s, r, 3), se = recallS(d, s, r, 4);
   let hi = ivlDays(sh), gi = ivlDays(sg), ei = ivlDays(se); hi = Math.min(hi, gi); gi = Math.max(gi, hi + 1); ei = Math.max(ei, gi + 1);
-  mk(1, 3, nextD(d, 1), forgetS(d, s, r), now + 10 * MIN, { lapses: (o.lapses || 0) + 1 }); mk(2, 2, nextD(d, 2), sh, now + hi * DAY); mk(3, 2, nextD(d, 3), sg, now + gi * DAY); mk(4, 2, nextD(d, 4), se, now + ei * DAY);
+  mk(1, 3, nextD(d, 1), forgetS(d, s, r), now + 5 * MIN, { lapses: (o.lapses || 0) + 1 }); mk(2, 2, nextD(d, 2), sh, now + hi * DAY); mk(3, 2, nextD(d, 3), sg, now + gi * DAY); mk(4, 2, nextD(d, 4), se, now + ei * DAY);
   return out;
 }
 function fmtIvl(ms) { const m = ms / MIN; if (m < 60) return Math.max(1, Math.round(m)) + ' Min.'; const h = m / 60; if (h < 24) return Math.round(h) + ' Std.'; const d = h / 24; if (d < 31) return Math.round(d) + ' T.'; if (d < 365) return String(+(d / 30.4).toFixed(1)).replace('.', ',') + ' Mon.'; return String(+(d / 365).toFixed(1)).replace('.', ',') + ' J.'; }
@@ -610,7 +613,7 @@ function drawReview() {
   const steps = t === 'schema' ? flatSteps(x.steps) : [];
   let back = '';
   if (r.phase !== 'front') back = t === 'schema' ? `<div class="sch">${schemaHTML(x.steps, r.phase === 'steps' ? r.shown : Infinity)}</div>` + (r.phase === 'back' ? imgsHTML(c) : '') : backHTML(c);
-  const pv = r.mode === 'sr' && r.phase === 'back' ? preview(c) : null; const now = Date.now(); const lbl = ['', 'Nochmal', 'Schwer', 'Gut', 'Einfach'];
+  const pv = r.mode === 'sr' && r.phase === 'back' ? (r.pv && r.pvId === c.id ? r.pv : (r.pvId = c.id, r.pv = preview(c))) : null; const now = Date.now(); const lbl = ['', 'Nochmal', 'Schwer', 'Gut', 'Einfach'];
   const revealLbl = t === 'schema' ? 'Prüfungsschritte anzeigen' : t === 'problem' ? 'Meinungen anzeigen' : 'Antwort anzeigen';
   main.innerHTML = topbar('Karteikarten', esc(r.label || 'Alle Karten'), r.mode === 'sr' ? 'Wiederhole deine fälligen Karten und bewerte, wie gut du sie wusstest.' : 'Alle Karten nacheinander, in deinem Tempo.', '<button class="btn" id="ex">Beenden</button>')
   + `<div class="card"><div class="cbar"><span>${r.done + 1} / ${tot}</span><div class="prog"><i style="width:${r.done / tot * 100}%"></i></div><span style="flex:1"></span><span class="tag">${TYPE_LBL[t]}</span><button class="iconbtn" id="ed" title="Karte bearbeiten" aria-label="Karte bearbeiten">${I.pen}</button></div>
@@ -631,7 +634,7 @@ function drawReview() {
   if ($('#mg')) $('#mg').onclick = () => { r.queue.splice(Math.min(5, r.queue.length), 0, c.id); r.done++; nextCard(); };
 }
 function rate(g) {
-  const r = review; const c = S.cards.get(r.cur.id) || r.cur; const was = isNew(c); const ns = preview(c)[g]; c.srs = ns;
+  const r = review; const c = S.cards.get(r.cur.id) || r.cur; const was = isNew(c); const ns = (r.pv && r.pvId === c.id ? r.pv : preview(c))[g]; r.pv = null; r.pvId = null; c.srs = ns;
   const k = dayKey(); const s = S.stats[k] = S.stats[k] || { reviews: 0, newCards: 0, again: 0, hard: 0, good: 0, easy: 0 };
   s.reviews++; if (was) s.newCards++; s[['', 'again', 'hard', 'good', 'easy'][g]]++; r.done++;
   const dueMs = Date.parse(ns.due); if (dueMs - Date.now() < 60 * MIN) r.learning.push({ id: c.id, at: dueMs });
