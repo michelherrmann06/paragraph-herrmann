@@ -4,7 +4,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const main = $('#main'), side = $('#side'), layer = $('#layer'), appEl = $('#app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ALLOWED = { ALLOWED_TAGS: ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'span', 'mark', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'div', 'sub', 'sup', 'blockquote', 'font'], ALLOWED_ATTR: ['style', 'color'] };
+const ALLOWED = { ALLOWED_TAGS: ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'span', 'mark', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'div', 'sub', 'sup', 'blockquote', 'font', 'hr'], ALLOWED_ATTR: ['style', 'color'] };
 const strip = h => { const d = document.createElement('div'); d.innerHTML = String(h ?? '').replace(/<(br|\/p|\/li|\/div|\/h\d)>/gi, ' $&'); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
 const clean = h => (window.DOMPurify ? DOMPurify.sanitize(String(h ?? ''), ALLOWED) : esc(strip(h)));
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
@@ -79,6 +79,13 @@ const I = {
   mood1: ic(CIRC, 'M9 10l.01 0', 'M15 10l.01 0', 'M9.5 15.25a3.5 3.5 0 0 1 5 0'),
   mood2: ic(CIRC, 'M9 10l.01 0', 'M15 10l.01 0', 'M9.5 16a10 10 0 0 1 6 -1.5'),
   mood3: ic(CIRC, 'M9 10l.01 0', 'M15 10l.01 0', 'M9.5 15a3.5 3.5 0 0 0 5 0'),
+  fileText: ic('M14 3v4a1 1 0 0 0 1 1h4', 'M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z', 'M9 9l1 0', 'M9 13l6 0', 'M9 17l6 0'),
+  gavel: ic('M13 10l7.383 7.418c.823 .82 .823 2.148 0 2.967a2.11 2.11 0 0 1 -2.976 0l-7.407 -7.385', 'M6 9l4 4', 'M13 10l-4 -4', 'M3 21h7', 'M6.793 15.793l-3.586 -3.586a1 1 0 0 1 0 -1.414l2.293 -2.293l.5 .5l3 -3l-.5 -.5l2.293 -2.293a1 1 0 0 1 1.414 0l3.586 3.586a1 1 0 0 1 0 1.414l-2.293 2.293l-.5 -.5l-3 3l.5 .5l-2.293 2.293a1 1 0 0 1 -1.414 0z'),
+  copy: ic('M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666', 'M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1'),
+  grip: ic('M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', 'M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', 'M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', 'M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', 'M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', 'M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0'),
+  ab: ic('M3 7v-2h13v2', 'M10 5v14', 'M12 19h-4', 'M15 13v-1h6v1', 'M18 12v7', 'M17 19h2'),
+  quote: ic('M10 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5', 'M19 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5'),
+  minus: ic('M5 12l14 0'),
   mood4: ic(CIRC, 'M9 9l.01 0', 'M15 9l.01 0', 'M8 13a4 4 0 1 0 8 0h-8'),
 };
 const TYPE_LBL = { standard: 'Standard', schema: 'Schema', problem: 'Problem' };
@@ -179,7 +186,7 @@ document.addEventListener('keydown', e => {
 const anyOverlay = () => !!(layer.querySelector('.dlg:not(.out),.sheet:not(.out)') || $('.pop:not(.out)'));
 
 /* ================= Zustand & Speichern ================= */
-const S = { db: null, uid: null, imgUrls: {}, sets: new Map(), cards: new Map(), settings: { newPerDay: 0, retention: 0.9, favorites: [] }, stats: {}, ready: false, open: new Set(), sel: new Set(), ssel: new Set(), kf: { q: '', sort: 'updated', page: 0, types: new Set(), statuses: new Set(), tags: new Set() }, sf: { id: null, q: '', page: 0, sort: 'updated' }, setsF: { q: '', sort: 'updated', page: 0 } };
+const S = { db: null, uid: null, imgUrls: {}, sets: new Map(), cards: new Map(), settings: { newPerDay: 0, retention: 0.9, favorites: [] }, stats: {}, ready: false, open: new Set(), sel: new Set(), ssel: new Set(), kf: { q: '', sort: 'updated', page: 0, types: new Set(), statuses: new Set(), tags: new Set() }, sf: { id: null, q: '', page: 0, sort: 'updated' }, setsF: { q: '', sort: 'updated', page: 0 }, nodes: new Map(), copen: new Set() };
 let review = null;
 const setStatus = t => { const el = $('#status'); if (el) el.textContent = t; S.statusText = t; };
 let wq = Promise.resolve();
@@ -270,6 +277,7 @@ async function loadAll() {
     if (data.length < 1000) break;
   }
   const st = await S.db.from('settings').select('data').maybeSingle(); if (st.data) Object.assign(S.settings, st.data.data);
+  const cn = await S.db.from('case_nodes').select('*'); S.nodes.clear(); if (!cn.error) (cn.data || []).forEach(r => S.nodes.set(r.id, nodeFrom(r)));
   const stats = await S.db.from('stats').select('day,data'); (stats.data || []).forEach(r => { S.stats[r.day] = { ...r.data }; });
   await loadImages();
   S.ready = true; setStatus('');
@@ -322,7 +330,7 @@ function statusTag(c) { if (c.deletedAt) return '<span class="tag">Gelöscht</sp
 const moodChip = c => { const g = c.srs?.last_rating; return g ? `<span class="mood m${g}" role="img" aria-label="${MOOD[g]}" data-tip="${MOOD[g]}">${I['mood' + g]}</span>` : ''; };
 
 /* ================= Seitenleiste ================= */
-function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; return { v: ['home', 'start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen'].includes(h) ? h : 'home' }; }
+function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; if (h.startsWith('fall-')) return { v: 'fall', id: h.slice(5) }; return { v: ['home', 'start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen', 'faelle'].includes(h) ? h : 'home' }; }
 function setCollapsed(v) { appEl.classList.toggle('collapsed', v); try { localStorage.setItem('pheSide', v ? '0' : '1'); } catch (e) {} hideTip(); }
 try { if (localStorage.getItem('pheSide') === '0' && innerWidth > 900) appEl.classList.add('collapsed'); } catch (e) {}
 function treeNode(s, active) {
@@ -340,18 +348,19 @@ function bindTree(root) {
   root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { appEl.classList.remove('open'); go('set-' + b.dataset.open); });
 }
 function drawSide() {
-  const r = route(); const ready = S.ready; const all = ready ? live() : []; const c = countsOf(all); const todo = c.due + newAllowed(c.nw); const trash = ready ? [...S.cards.values()].filter(x => x.deletedAt).length : 0;
+  const r = route(); const inCases = !review && ['faelle', 'fall'].includes(r.v); const ready = S.ready; const all = ready ? live() : []; const c = countsOf(all); const todo = c.due + newAllowed(c.nw); const trash = ready ? [...S.cards.values()].filter(x => x.deletedAt).length : 0;
   const active = r.v === 'set' ? r.id : null; if (active && ready && S.lastActive !== active) { ancestors(active).forEach(a => S.open.add(a.id)); S.lastActive = active; }
   const favs = (S.settings.favorites || []).filter(id => S.sets.has(id));
   const rv = review && review.all ? 'wiederholen' : r.v; const nav = (v, ic, lbl, cnt) => `<button class="nv ${rv === v || (v === 'sets' && rv === 'set') ? 'on' : ''}" data-go="${v}" ${rv === v ? 'aria-current="page"' : ''}>${ic}<span>${lbl}</span>${cnt ? `<span class="cnt">${cnt}</span>` : ''}</button>`;
   const ri = (v, on, ic, lbl, extra = '') => `<button class="ri ${on ? 'on' : ''}" data-go="${v}" ${extra}>${ic}<span>${lbl}</span></button>`;
   const sk = w => `<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px"><span class="sk" style="width:16px;height:16px;border-radius:4px"></span><span class="sk" style="height:12px;width:${w}%"></span></div>`;
   $('#rail').innerHTML = `<button class="logo" data-go="home" aria-label="Zur Übersicht" data-tip="Übersicht">§§</button>
-    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten')}
+    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', !inCases && ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten')}${ri('faelle', inCases, I.gavel, 'Fälle')}
     <span class="grow"></span>${ri('einstellungen', r.v === 'einstellungen', I.gear, '', 'aria-label="Einstellungen" data-tip="Einstellungen" style="min-height:36px"')}<div class="me" title="Michel Herrmann">MH</div>`;
+  if (inCases && ready) return drawCaseSide(r);
   side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
   <div class="scroll">
-    <div class="grp">${nav('home', I.home, 'Übersicht').replace('class="nv', 'class="nv mob')}${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
+    <div class="grp">${nav('home', I.home, 'Übersicht').replace('class="nv', 'class="nv mob')}${nav('faelle', I.gavel, 'Fälle').replace('class="nv', 'class="nv mob')}${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
     <div class="grp"><div class="lb"><span>Favoriten</span></div>${!ready ? sk(70) + sk(55) : favs.length ? `<ul class="tree">${favs.map(id => `<li><button class="nv ${id === active ? 'on' : ''}" data-open="${esc(id)}" title="${esc(pathOf(id))}">${I.star.replace('<svg', '<svg style="color:#dbb31c;fill:#dbb31c"')}<span>${esc(S.sets.get(id).name)}</span></button></li>`).join('')}</ul>` : '<p class="hint">Markiere ein Set mit dem Stern.</p>'}</div>
     <div class="grp"><div class="lb"><span>Sets</span><button id="sx" aria-label="Alle aufklappen" data-tip="${S.open.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="sn" aria-label="Set erstellen" data-tip="Set erstellen">${I.plus}</button></div>${!ready ? sk(70) + sk(50) + sk(60) : `<ul class="tree">${kids(null).map(s => treeNode(s, active)).join('')}</ul>` + (S.sets.size ? '' : '<p class="hint">Noch keine Sets.</p>')}</div>
   </div>
@@ -365,7 +374,8 @@ function newAllowed(nw) { const today = S.stats[dayKey()] || {}; return S.settin
 
 /* ================= Navigation ================= */
 function go(h) { if (review && !h.startsWith('#')) review = null; if (location.hash !== '#' + h) location.hash = h; else render(); }
-window.addEventListener('hashchange', () => { review = null; render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { flushPage(); pageSave = null; review = null; render(); window.scrollTo(0, 0); });
+window.addEventListener('beforeunload', e => { if (pageSave && $('#sst')?.textContent !== 'Gespeichert') { flushPage(); e.preventDefault(); } });
 document.addEventListener('click', e => {
   if (appEl.classList.contains('open') && !e.target.closest('#sidewrap,#mb')) { appEl.classList.remove('open'); return; }
   const x = e.target.closest('[data-expand]'); if (x) { setCollapsed(false); return; }
@@ -387,8 +397,9 @@ function render() {
   closePops(); drawSide(); if (review) return drawReview();
   const r = route(); appEl.classList.toggle('noside', r.v === 'home'); S.sel.clear(); S.ssel.clear();
   if (r.v === 'set') { if (S.sets.has(r.id)) vSet(r.id); else go('sets'); }
+  else if (r.v === 'fall') { if (S.nodes.has(r.id)) vNode(r.id); else go('faelle'); }
   else if (r.v === 'wiederholen') startReview({ scope: null, mode: 'sr', label: 'Alle Karten' });
-  else ({ home: vHome, start: vStart, karten: vKarten, sets: vSets, papierkorb: vTrash, einstellungen: vSettings })[r.v]();
+  else ({ home: vHome, start: vStart, karten: vKarten, sets: vSets, papierkorb: vTrash, einstellungen: vSettings, faelle: vCases })[r.v]();
   bindTop();
 }
 
@@ -873,6 +884,216 @@ document.addEventListener('keydown', e => {
   else if (r.phase === 'back' && r.mode === 'sr' && /^[1-4]$/.test(e.key)) { e.preventDefault(); rate(+e.key); }
   else if (r.phase === 'back' && r.mode !== 'sr' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); $('#mn')?.click(); }
 });
+
+/* ================= Fälle (Ordner und Seiten im Stil von Notion) ================= */
+const nodeFrom = r => ({ id: r.id, parentId: r.parent_id || null, kind: r.kind, title: r.title || '', content: r.content || null, position: r.position || 0, createdAt: r.created_at, updatedAt: r.updated_at });
+const nodeRow = n => ({ id: n.id, parent_id: n.parentId || null, kind: n.kind, title: n.title || '', content: n.content || null, position: n.position || 0, created_at: n.createdAt || new Date().toISOString(), updated_at: n.updatedAt || new Date().toISOString() });
+function saveNode(n) { n.updatedAt = new Date().toISOString(); S.nodes.set(n.id, n); return write(() => ok(S.db.from('case_nodes').upsert(nodeRow(n)))); }
+function delNode(id) { S.nodes.delete(id); return write(() => ok(S.db.from('case_nodes').delete().eq('id', id))); }
+const nkids = pid => [...S.nodes.values()].filter(n => (n.parentId || null) === (pid || null)).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'folder' ? -1 : 1) || (a.position - b.position) || (a.title || '').localeCompare(b.title || '', 'de'));
+const ndesc = id => [id, ...nkids(id).flatMap(k => ndesc(k.id))];
+function nanc(id) { const p = []; let n = S.nodes.get(S.nodes.get(id)?.parentId); let g = 0; while (n && g++ < 60) { p.unshift(n); n = S.nodes.get(n.parentId); } return p; }
+const ntitle = n => n.title || (n.kind === 'folder' ? 'Neuer Ordner' : 'Ohne Titel');
+const BOX = {
+  sachverhalt: { label: 'Sachverhalt', icon: () => I.fileText, fold: false },
+  skizze: { label: 'Lösungsskizze', icon: () => I.sch, fold: true },
+  loesung: { label: 'Lösung', icon: () => I.checkCircle, fold: true },
+  hinweis: { label: 'Hinweis', icon: () => I.info, fold: false },
+};
+const blankPage = () => ({ blocks: [{ id: uid(), type: 'box', kind: 'sachverhalt', html: '', q: '' }, { id: uid(), type: 'text', html: '' }, { id: uid(), type: 'box', kind: 'skizze', html: '' }, { id: uid(), type: 'box', kind: 'loesung', html: '' }] });
+const fmtWhen = iso => { if (!iso) return '–'; const d = new Date(iso); const t = new Date(); const y = new Date(); y.setDate(t.getDate() - 1); const hm = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); if (d.toDateString() === t.toDateString()) return 'Heute, ' + hm; if (d.toDateString() === y.toDateString()) return 'Gestern, ' + hm; return d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' }); };
+
+/* Seitenleiste im Bereich Fälle */
+function caseTreeNode(n, active) {
+  const k = nkids(n.id).length; const op = S.copen.has(n.id); const fold = n.kind === 'folder';
+  return `<li><button class="nv ${n.id === active ? 'on' : ''}" data-node="${esc(n.id)}" title="${esc(ntitle(n))}">${fold ? (op && k ? I.folderOpen : I.folder) : I.fileText}<span>${esc(ntitle(n))}</span></button>${k ? `<button class="tg" data-ctog="${esc(n.id)}" aria-expanded="${op}" aria-label="${esc(ntitle(n))}: Inhalt">${I.chevDown}</button>` : ''}${k && op ? `<ul>${nkids(n.id).map(x => caseTreeNode(x, active)).join('')}</ul>` : ''}</li>`;
+}
+function bindCaseTree(root) {
+  root.querySelectorAll('[data-ctog]').forEach(b => b.onclick = e => {
+    e.stopPropagation(); const id = b.dataset.ctog; const li = b.closest('li'); const open = !S.copen.has(id);
+    open ? S.copen.add(id) : S.copen.delete(id); b.setAttribute('aria-expanded', open);
+    const n = S.nodes.get(id); if (n.kind === 'folder') li.querySelector(':scope > .nv svg').outerHTML = open ? I.folderOpen : I.folder;
+    if (open) { const r = route(); li.insertAdjacentHTML('beforeend', `<ul>${nkids(id).map(x => caseTreeNode(x, r.id)).join('')}</ul>`); bindCaseTree(li.querySelector(':scope > ul')); } else li.querySelector(':scope > ul')?.remove();
+  });
+  root.querySelectorAll('[data-node]').forEach(b => b.onclick = () => { appEl.classList.remove('open'); go('fall-' + b.dataset.node); });
+}
+function drawCaseSide(r) {
+  const active = r.v === 'fall' ? r.id : null; if (active && S.clast !== active) { nanc(active).forEach(a => S.copen.add(a.id)); S.clast = active; }
+  const recent = [...S.nodes.values()].filter(n => n.kind === 'page').sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 3);
+  side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
+  <div class="scroll">
+    <div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht</span></button><button class="nv mob" data-go="start">${I.cardsNav}<span>Karteikarten</span></button><button class="nv ${r.v === 'faelle' ? 'on' : ''}" data-go="faelle">${I.gavel}<span>Alle Fälle</span></button><button class="nv" id="cnp">${I.plus}<span>Neue Seite</span></button></div>
+    <div class="grp"><div class="lb"><span>Zuletzt bearbeitet</span></div>${recent.length ? `<ul class="tree">${recent.map(n => `<li><button class="nv ${n.id === active ? 'on' : ''}" data-node="${esc(n.id)}">${I.fileText}<span>${esc(ntitle(n))}</span></button></li>`).join('')}</ul>` : '<p class="hint">Noch keine Seiten.</p>'}</div>
+    <div class="grp"><div class="lb"><span>Ordner</span><button id="cx" aria-label="Alle aufklappen" data-tip="${S.copen.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="cnf" aria-label="Ordner erstellen" data-tip="Ordner erstellen">${I.plus}</button></div>${nkids(null).length ? `<ul class="tree">${nkids(null).map(n => caseTreeNode(n, active)).join('')}</ul>` : '<p class="hint">Lege deinen ersten Ordner an, zum Beispiel „Zivilrecht“.</p>'}</div>
+  </div>
+  <div class="ft"><button class="nv" data-go="einstellungen">${I.gear}<span>Einstellungen</span></button></div>`;
+  $('#col').onclick = () => { if (innerWidth <= 900) appEl.classList.remove('open'); else setCollapsed(true); };
+  $('#cnf').onclick = () => folderDialog(null, curFolder());
+  $('#cnp').onclick = () => newPage(curFolder());
+  $('#cx').onclick = () => { if (S.copen.size) S.copen.clear(); else S.nodes.forEach((n, id) => { if (nkids(id).length) S.copen.add(id); }); drawSide(); };
+  bindCaseTree(side);
+}
+function curFolder() { const r = route(); if (r.v !== 'fall') return null; const n = S.nodes.get(r.id); return n ? (n.kind === 'folder' ? n.id : n.parentId) : null; }
+
+/* Ordner anlegen, umbenennen, verschieben, löschen */
+function folderDialog(id, parentId) {
+  const n = id ? S.nodes.get(id) : null;
+  modal(`${mhead(n ? (n.kind === 'folder' ? 'Ordner umbenennen' : 'Seite umbenennen') : 'Ordner erstellen', n ? '' : 'Ordner bündeln deine Fälle. In einem Ordner kannst du weitere Ordner und Seiten anlegen.')}<div class="bb"><div class="field"><label for="fn">Name *</label><input type="text" id="fn" value="${esc(n ? n.title : '')}" placeholder="z. B. Zivilrecht"></div></div>
+  <div class="bf"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="fok" ${n ? '' : 'disabled'}>${n ? 'Speichern' : 'Erstellen'}</button></div>`, (r, close) => {
+    const inp = r.querySelector('#fn'); const okb = r.querySelector('#fok'); setTimeout(() => { inp.focus(); inp.select(); });
+    inp.oninput = () => { okb.disabled = !inp.value.trim(); };
+    const ok = async () => { const t = inp.value.trim(); if (!t) return; close();
+      if (n) { n.title = t; await saveNode(n); toast('Gespeichert'); }
+      else { const sib = nkids(parentId); const obj = { id: uid(), parentId: parentId || null, kind: 'folder', title: t, content: null, position: sib.length ? Math.max(...sib.map(x => x.position || 0)) + 1 : 0, createdAt: new Date().toISOString() }; if (parentId) S.copen.add(parentId); await saveNode(obj); toast('Ordner erstellt'); }
+      render(); };
+    okb.onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
+  });
+}
+async function newPage(parentId) {
+  const sib = nkids(parentId); const n = { id: uid(), parentId: parentId || null, kind: 'page', title: '', content: blankPage(), position: sib.length ? Math.max(...sib.map(x => x.position || 0)) + 1 : 0, createdAt: new Date().toISOString() };
+  if (parentId) S.copen.add(parentId); S.freshPage = n.id; await saveNode(n); go('fall-' + n.id);
+}
+function moveNode(id) {
+  const n = S.nodes.get(id); const banned = new Set(ndesc(id));
+  const folders = []; const walk = (pid, d) => nkids(pid).filter(x => x.kind === 'folder' && !banned.has(x.id)).forEach(x => { folders.push({ n: x, d }); walk(x.id, d + 1); }); walk(null, 0);
+  modal(`${mhead(n.kind === 'folder' ? 'Ordner verschieben' : 'Seite verschieben', 'Wähle den Ordner, in den es verschoben werden soll.')}<div class="bb"><div class="cmd" style="border:1px solid var(--border);border-radius:12px;overflow:hidden"><div class="cl" style="max-height:340px"><button class="co" data-mv="">${I.gavel}<span>Oberste Ebene</span></button>${folders.map(f => `<button class="co" data-mv="${esc(f.n.id)}" style="padding-left:${8 + (f.d + 1) * 16}px">${I.folder}<span>${esc(ntitle(f.n))}</span></button>`).join('')}</div></div></div>`, (r, close) => {
+    r.querySelectorAll('[data-mv]').forEach(b => b.onclick = async () => { close(); if ((b.dataset.mv || null) === (n.parentId || null)) return; if (route().id === id) flushPage(); n.parentId = b.dataset.mv || null; if (n.parentId) S.copen.add(n.parentId); await saveNode(n); toast('Verschoben'); render(); });
+  });
+}
+async function deleteNode(id) {
+  const n = S.nodes.get(id); const all = ndesc(id); const pages = all.filter(x => S.nodes.get(x)?.kind === 'page').length;
+  const txt = n.kind === 'folder' ? `„${ntitle(n)}“ wird mit allem darin gelöscht${all.length > 1 ? ` (${plural(all.length - 1, 'Eintrag', 'Einträge')}, davon ${plural(pages, 'Seite', 'Seiten')})` : ''}. Das lässt sich nicht rückgängig machen.` : `Die Seite „${ntitle(n)}“ wird endgültig gelöscht.`;
+  if (!await ask(n.kind === 'folder' ? 'Ordner löschen?' : 'Seite löschen?', txt, 'Löschen', true)) return;
+  if (route().v === 'fall' && all.includes(route().id) && pageCancel) { pageCancel(); pageSave = null; }
+  const parent = n.parentId; for (const x of [...all].reverse()) await delNode(x); toast('Gelöscht');
+  if (route().v === 'fall' && all.includes(route().id)) go(parent ? 'fall-' + parent : 'faelle'); else render();
+}
+function nodeMenu(id, anchor) {
+  const n = S.nodes.get(id);
+  popMenu(anchor, [
+    ...(n.kind === 'folder' ? [{ label: 'Seite erstellen', icon: I.fileText, act: () => newPage(id) }, { label: 'Ordner erstellen', icon: I.folderPlus, act: () => folderDialog(null, id) }] : [{ label: 'Öffnen', icon: I.eye, act: () => go('fall-' + id) }]),
+    { label: 'Umbenennen', icon: I.pen, act: () => folderDialog(id) }, { label: 'Verschieben', icon: I.folder, act: () => moveNode(id) },
+    ...(n.kind === 'page' ? [{ label: 'Duplizieren', icon: I.copy, act: async () => { const c = { ...plain(n), id: uid(), title: (n.title || 'Ohne Titel') + ' (Kopie)', createdAt: new Date().toISOString() }; await saveNode(c); toast('Seite dupliziert'); render(); } }] : []),
+    { sep: 1 }, { label: 'Löschen', icon: I.trash, danger: true, act: () => deleteNode(id) }]);
+}
+
+/* Ordneransicht (auch die Startseite „Fälle“) */
+function folderView(id) {
+  const f = id ? S.nodes.get(id) : null; const list = nkids(id);
+  const crumbs = f ? `<a href="#faelle">Fälle</a>${nanc(id).map(a => `${crumbSep}<a href="#fall-${esc(a.id)}">${esc(ntitle(a))}</a>`).join('')}${crumbSep}<b>${esc(ntitle(f))}</b>` : '';
+  const nF = list.filter(x => x.kind === 'folder').length, nP = list.length - nF;
+  main.innerHTML = topbar(f ? '' : 'Fälle', f ? esc(ntitle(f)) : 'Alle Fälle', f ? `${plural(nF, 'Ordner', 'Ordner')}, ${plural(nP, 'Seite', 'Seiten')}` : 'Löse Fälle und halte Sachverhalt, Lösungsskizze und Lösung zusammen fest.', `${f ? `<button class="iconbtn" id="fm" aria-label="Weitere Aktionen">${I.dots}</button>` : ''}<button class="btn" id="nf">${I.folderPlus}Ordner erstellen</button><button class="btn pri" id="np">${I.plus}Seite erstellen</button>`, crumbs)
+  + `<div class="tbl">${list.length ? `<div class="th g-node"><span>Name</span><span class="hide">Inhalt</span><span class="hide">Zuletzt bearbeitet</span><span></span></div>${list.map(n => { const k = nkids(n.id); return `<div class="tw g-node"><button class="nm" data-node="${esc(n.id)}"><span class="ic">${n.kind === 'folder' ? I.folder : I.fileText}</span><span>${esc(ntitle(n))}</span></button><span class="small muted hide">${n.kind === 'folder' ? (k.length ? plural(k.length, 'Eintrag', 'Einträge') : 'Leer') : 'Seite'}</span><span class="small muted hide">${fmtWhen(n.updatedAt)}</span><div class="acts"><button class="iconbtn" data-nmenu="${esc(n.id)}" aria-label="Weitere Aktionen">${I.dots}</button></div></div>`; }).join('')}`
+  : `<div class="empty"><span class="ic lg">${f ? I.folderOpen : I.gavel}</span><h3>${f ? 'Dieser Ordner ist leer' : 'Noch keine Fälle'}</h3><p>${f ? 'Lege hier eine Seite für einen Fall oder einen weiteren Ordner an.' : 'Lege Ordner wie „Zivilrecht“ oder „Strafrecht“ an und darin Seiten für deine Fälle.'}</p><div class="acts" style="justify-content:center;margin-top:12px;gap:8px"><button class="btn" data-e="f">${I.folderPlus}Ordner erstellen</button><button class="btn pri" data-e="p">${I.plus}Seite erstellen</button></div></div>`}</div>`;
+  $('#nf').onclick = () => folderDialog(null, id); $('#np').onclick = () => newPage(id);
+  main.querySelectorAll('[data-e]').forEach(b => b.onclick = () => b.dataset.e === 'f' ? folderDialog(null, id) : newPage(id));
+  if ($('#fm')) $('#fm').onclick = e => nodeMenu(id, e.currentTarget);
+  main.querySelectorAll('[data-node]').forEach(b => b.onclick = () => go('fall-' + b.dataset.node));
+  main.querySelectorAll('[data-nmenu]').forEach(b => b.onclick = () => nodeMenu(b.dataset.nmenu, b));
+}
+
+/* Seiten-Editor im Stil von Notion */
+let pageSave = null, pageCancel = null;
+function flushPage() { if (pageSave) { pageSave(true); } }
+const SLASH = [
+  { k: 'text', label: 'Text', hint: 'Normaler Absatz', icon: () => I.ab, run: () => document.execCommand('formatBlock', false, 'p') },
+  { k: 'h1', label: 'Überschrift 1', hint: 'Große Überschrift', icon: () => I.h1, run: () => document.execCommand('formatBlock', false, 'h1') },
+  { k: 'h2', label: 'Überschrift 2', hint: 'Mittlere Überschrift', icon: () => I.h2, run: () => document.execCommand('formatBlock', false, 'h2') },
+  { k: 'h3', label: 'Überschrift 3', hint: 'Kleine Überschrift', icon: () => I.h3, run: () => document.execCommand('formatBlock', false, 'h3') },
+  { k: 'ul', label: 'Aufzählung', hint: 'Liste mit Punkten', icon: () => I.ul, run: () => document.execCommand('insertUnorderedList') },
+  { k: 'ol', label: 'Nummerierung', hint: 'Liste mit Zahlen', icon: () => I.ol, run: () => document.execCommand('insertOrderedList') },
+  { k: 'quote', label: 'Zitat', hint: 'Zum Beispiel ein Normtext', icon: () => I.quote, run: () => document.execCommand('formatBlock', false, 'blockquote') },
+  { k: 'hr', label: 'Trennlinie', hint: 'Teilt die Seite optisch', icon: () => I.minus, run: () => document.execCommand('insertHTML', false, '<hr><p><br></p>') },
+  { k: 'sachverhalt', label: 'Sachverhalt', hint: 'Kasten mit Sachverhalt und Fallfrage', icon: () => I.fileText, box: true },
+  { k: 'skizze', label: 'Lösungsskizze', hint: 'Aufklappbarer Kasten', icon: () => I.sch, box: true },
+  { k: 'loesung', label: 'Lösung', hint: 'Aufklappbarer Kasten', icon: () => I.checkCircle, box: true },
+  { k: 'hinweis', label: 'Hinweis', hint: 'Kasten für Merksätze', icon: () => I.info, box: true },
+];
+function pageView(id) {
+  const n = S.nodes.get(id); if (!n.content || !Array.isArray(n.content.blocks)) n.content = blankPage();
+  const fresh = S.freshPage === id; S.freshPage = null;
+  const openSet = new Set(n.content.blocks.filter(b => b.type === 'box' && (!(BOX[b.kind] || {}).fold || fresh || !strip(b.html))).map(b => b.id));
+  const crumbs = `<a href="#faelle">Fälle</a>${nanc(id).map(a => `${crumbSep}<a href="#fall-${esc(a.id)}">${esc(ntitle(a))}</a>`).join('')}${crumbSep}<b id="crumbT">${esc(ntitle(n))}</b>`;
+  const blockHTML = b => {
+    const ctl = `<div class="bctl"><button class="iconbtn sm" data-badd aria-label="Block darunter einfügen" data-tip="Darunter einfügen">${I.plus}</button><button class="iconbtn sm" data-bmenu aria-label="Block-Menü" data-tip="Verschieben oder löschen">${I.grip}</button></div>`;
+    if (b.type === 'box') { const m = BOX[b.kind] || BOX.hinweis; const open = !m.fold || openSet.has(b.id); return `<div class="blk-row" data-b="${esc(b.id)}">${ctl}<section class="cbox k-${b.kind} ${open ? 'open' : ''}"><header ${m.fold ? 'data-fold role="button" tabindex="0"' : ''} aria-expanded="${open}"><span class="ci">${m.icon()}</span><span class="cl">${m.label}</span>${m.fold ? `<span class="ch">${I.chevDown}</span>` : ''}</header><div class="cb"><div class="cbi"><div class="rich ed" contenteditable="true" data-f="html" data-ph="${b.kind === 'sachverhalt' ? 'Sachverhalt einfügen …' : b.kind === 'skizze' ? 'Gliederung der Lösung …' : b.kind === 'loesung' ? 'Ausformulierte Lösung …' : 'Merksatz oder Hinweis …'}">${clean(b.html)}</div>${b.kind === 'sachverhalt' ? `<div class="fq"><span class="fql">Fallfrage</span><div class="rich ed" contenteditable="true" data-f="q" data-ph="Wie ist die Rechtslage?">${clean(b.q)}</div></div>` : ''}</div></div></section></div>`; }
+    return `<div class="blk-row" data-b="${esc(b.id)}">${ctl}<div class="rich ed txt" contenteditable="true" data-f="html" data-ph="Schreibe etwas oder tippe „/“ für Befehle …">${clean(b.html)}</div></div>`;
+  };
+  main.innerHTML = `<div class="top"><button class="iconbtn expand" data-expand aria-label="Menü einblenden" data-tip="Menü einblenden">${I.sideExpand}</button><button class="iconbtn menubtn" id="mb" aria-label="Menü">${I.sideExpand}</button><div class="tl" style="justify-content:center;min-height:32px"><nav class="crumbs" aria-label="Pfad">${crumbs}</nav></div><div class="acts"><span class="savest" id="sst" aria-live="polite">Gespeichert</span><button class="iconbtn" id="pm" aria-label="Weitere Aktionen">${I.dots}</button></div></div>
+  <article class="npage"><div class="ntitle" contenteditable="true" id="ptitle" data-ph="Ohne Titel" role="textbox" aria-label="Titel">${esc(n.title)}</div><p class="nmeta">Zuletzt bearbeitet ${fmtWhen(n.updatedAt)}</p><div id="blocks">${n.content.blocks.map(blockHTML).join('')}</div><button class="nadd" id="nadd">${I.plus}Block hinzufügen</button></article>`;
+  const B = $('#blocks'); const st = $('#sst'); let tm = null, dirty = false;
+  const collect = () => { n.title = $('#ptitle').innerText.replace(/\n/g, ' ').trim(); n.content.blocks = $$('.blk-row', B).map(row => { const old = n.content.blocks.find(x => x.id === row.dataset.b) || { id: row.dataset.b }; const o = { ...old }; row.querySelectorAll('[data-f]').forEach(ed => { o[ed.dataset.f] = htmlOf(ed); }); return o; }); };
+  const save = async (now = false) => { if (!dirty) return; clearTimeout(tm); const go_ = async () => { dirty = false; collect(); st.textContent = 'Speichert …'; try { await saveNode(n); } catch (e) { dirty = true; if (st.isConnected) st.textContent = 'Nicht gespeichert'; return; } if (st.isConnected) st.textContent = 'Gespeichert'; const c = $('#crumbT'); if (c) c.textContent = ntitle(n); $$(`#side [data-node="${n.id}"] span`).forEach(x => { x.textContent = ntitle(n); }); }; if (now) return go_(); tm = setTimeout(go_, 700); };
+  pageSave = now => save(now); pageCancel = () => { clearTimeout(tm); dirty = false; };
+  const touch = () => { dirty = true; st.textContent = 'Nicht gespeichert'; save(); };
+  const redraw = () => { B.innerHTML = n.content.blocks.map(blockHTML).join(''); bindBlocks(); };
+  const insertAfter = (bid, blk) => { collect(); const i = n.content.blocks.findIndex(x => x.id === bid); n.content.blocks.splice(i < 0 ? n.content.blocks.length : i + 1, 0, blk); dirty = true; redraw(); save(); setTimeout(() => B.querySelector(`[data-b="${blk.id}"] [contenteditable]`)?.focus(), 30); };
+  const newBlock = k => { const b = k && BOX[k] ? { id: uid(), type: 'box', kind: k, html: '', q: '' } : { id: uid(), type: 'text', html: '' }; openSet.add(b.id); return b; };
+  const blockPicker = (anchor, bid) => popMenu(anchor, SLASH.filter(s => s.box || s.k === 'text').map(s => ({ label: s.k === 'text' ? 'Textblock' : s.label + '-Kasten', icon: s.icon(), act: () => insertAfter(bid, newBlock(s.box ? s.k : null)) })), 'start');
+  function bindBlocks() {
+    B.querySelectorAll('[data-fold]').forEach(h => { const tog = () => { const box = h.closest('.cbox'); const o = !box.classList.contains('open'); box.classList.toggle('open', o); h.setAttribute('aria-expanded', o); const bid = h.closest('.blk-row').dataset.b; o ? openSet.add(bid) : openSet.delete(bid); }; h.onclick = tog; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } }; });
+    B.querySelectorAll('[data-badd]').forEach(b => b.onclick = () => blockPicker(b, b.closest('.blk-row').dataset.b));
+    B.querySelectorAll('[data-bmenu]').forEach(b => b.onclick = () => { const bid = b.closest('.blk-row').dataset.b; const i = n.content.blocks.findIndex(x => x.id === bid); popMenu(b, [
+      { label: 'Nach oben', icon: I.up, act: () => { collect(); if (i > 0) { const a = n.content.blocks; [a[i - 1], a[i]] = [a[i], a[i - 1]]; dirty = true; redraw(); save(); } } },
+      { label: 'Nach unten', icon: I.down, act: () => { collect(); const a = n.content.blocks; if (i < a.length - 1) { [a[i + 1], a[i]] = [a[i], a[i + 1]]; dirty = true; redraw(); save(); } } },
+      { label: 'Duplizieren', icon: I.copy, act: () => { collect(); const c = { ...plain(n.content.blocks[i]), id: uid() }; n.content.blocks.splice(i + 1, 0, c); dirty = true; redraw(); save(); } },
+      { sep: 1 }, { label: 'Löschen', icon: I.trash, danger: true, act: () => { collect(); n.content.blocks.splice(i, 1); if (!n.content.blocks.length) n.content.blocks.push(newBlock()); dirty = true; redraw(); save(); } }], 'start'); });
+    B.querySelectorAll('[contenteditable]').forEach(ed => { const fix = () => { if (!strip(ed.innerHTML) && !ed.querySelector('img,hr')) ed.innerHTML = ''; }; ed.addEventListener('blur', fix); fix(); });
+  }
+  bindBlocks();
+  const pt = $('#ptitle'); pt.addEventListener('input', touch); pt.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); B.querySelector('[contenteditable]')?.focus(); } });
+  pt.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ')); });
+  B.addEventListener('input', e => { touch(); slashCheck(e.target.closest('[contenteditable]')); });
+  B.addEventListener('paste', e => { const html = e.clipboardData.getData('text/html'); if (html) { e.preventDefault(); document.execCommand('insertHTML', false, clean(html)); } });
+  $('#nadd').onclick = e => blockPicker(e.currentTarget, n.content.blocks.at(-1)?.id);
+  $('#pm').onclick = e => popMenu(e.currentTarget, [{ label: 'Umbenennen', icon: I.pen, act: () => { pt.focus(); getSelection().selectAllChildren(pt); } }, { label: 'Verschieben', icon: I.folder, act: () => { flushPage(); moveNode(id); } }, { label: 'Duplizieren', icon: I.copy, act: async () => { await save(true); const c = { ...plain(n), id: uid(), title: (n.title || 'Ohne Titel') + ' (Kopie)', createdAt: new Date().toISOString() }; await saveNode(c); toast('Seite dupliziert'); drawSide(); } }, { sep: 1 }, { label: 'Löschen', icon: I.trash, danger: true, act: () => deleteNode(id) }]);
+  /* Slash-Befehle */
+  let slash = null;
+  function slashCheck(ed) {
+    if (!ed) return; const sel = getSelection(); if (!sel.rangeCount || !sel.isCollapsed) return closeSlash();
+    const r = sel.getRangeAt(0); const node = r.startContainer; if (node.nodeType !== 3) return closeSlash();
+    const before = node.textContent.slice(0, r.startOffset); const m = before.match(/(?:^|\s)\/([\wäöüß]*)$/i);
+    if (!m) return closeSlash();
+    const q = m[1].toLowerCase(); const inBox = !!ed.closest('.cbox'); const items = SLASH.filter(s => (!q || s.label.toLowerCase().includes(q) || s.k.includes(q)));
+    if (!items.length) return closeSlash();
+    const rect = r.getBoundingClientRect(); const anchor = { getBoundingClientRect: () => rect, setAttribute() {}, contains: () => false };
+    if (slash) slash.close();
+    const p = popover(anchor, `<div class="menu slash" role="listbox"><div class="mlbl">Blöcke</div>${items.map((s, i) => `<button role="option" data-s="${i}" class="${i === 0 ? 'act' : ''}"><span class="ic">${s.icon()}</span><span><b>${s.label}</b><small>${s.hint}</small></span></button>`).join('')}</div>`, { align: 'start', width: 280 });
+    slash = { ...p, items, ed, node, start: r.startOffset - m[1].length - 1, end: r.startOffset, act: 0, inBox };
+    p.el.querySelectorAll('[data-s]').forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => runSlash(+b.dataset.s); });
+  }
+  function closeSlash() { if (slash) { slash.close(); slash = null; } }
+  function runSlash(i) {
+    const s = slash; if (!s) return; const it = s.items[i]; closeSlash();
+    const r = document.createRange(); r.setStart(s.node, Math.max(0, s.start)); r.setEnd(s.node, Math.min(s.node.textContent.length, s.end)); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('delete');
+    if (it.box) { const bid = s.ed.closest('.blk-row').dataset.b; insertAfter(bid, newBlock(it.k)); } else { it.run(); touch(); }
+  }
+  B.addEventListener('keydown', e => {
+    if (!slash) return; const bs = $$('[data-s]', slash.el);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); slash.act = (slash.act + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length; bs.forEach((b, i) => b.classList.toggle('act', i === slash.act)); bs[slash.act].scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'Enter') { e.preventDefault(); runSlash(slash.act); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSlash(); }
+  }, true);
+  B.addEventListener('focusout', () => setTimeout(() => { if (!B.contains(document.activeElement)) closeSlash(); }, 150));
+  if (fresh) setTimeout(() => pt.focus(), 50);
+}
+/* Werkzeugleiste beim Markieren von Text (wie in Notion) */
+let fmtBar = null;
+document.addEventListener('selectionchange', () => {
+  const sel = getSelection(); const ed = sel.rangeCount && sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement)?.closest('#blocks [contenteditable]');
+  if (!ed || sel.isCollapsed || !String(sel).trim()) { if (fmtBar && !fmtBar.hover) { fmtBar.close(); fmtBar = null; } return; }
+  if (fmtBar) { fmtBar.place(); return; }
+  const rect = () => sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : new DOMRect();
+  const el = document.createElement('div'); el.className = 'pop fbar'; const b = (a, ic, tip) => `<button ${a} aria-label="${tip}" data-tip="${tip}">${ic}</button>`;
+  el.innerHTML = `${b('data-c="bold"', I.bold, 'Fett')}${b('data-c="italic"', I.italic, 'Kursiv')}${b('data-c="underline"', I.underline, 'Unterstrichen')}${b('data-c="strikeThrough"', I.strike, 'Durchgestrichen')}<span class="sep"></span>${b('data-h="1"', I.hilite, 'Markieren')}${COLORS.slice(1).map(([nm, c]) => `<button data-col="${c}" aria-label="${nm}" data-tip="${nm}" class="dot"><i style="background:${c}"></i></button>`).join('')}<span class="sep"></span>${b('data-c="removeFormat"', I.clear, 'Formatierung entfernen')}`;
+  document.body.append(el);
+  const place = () => { const r = rect(); el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, r.left + r.width / 2 - el.offsetWidth / 2)) + 'px'; el.style.top = Math.max(8, r.top - el.offsetHeight - 8) + 'px'; };
+  place(); const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 100); };
+  fmtBar = { el, close, place, hover: false }; el.onmouseenter = () => { fmtBar && (fmtBar.hover = true); }; el.onmouseleave = () => { fmtBar && (fmtBar.hover = false); };
+  el.querySelectorAll('button').forEach(x => { x.onmousedown = e => e.preventDefault(); x.onclick = () => { if (x.dataset.c) document.execCommand(x.dataset.c); else if (x.dataset.h) document.execCommand('hiliteColor', false, '#ffe4cf'); else if (x.dataset.col) document.execCommand('foreColor', false, x.dataset.col); ed.dispatchEvent(new Event('input', { bubbles: true })); }; });
+});
+function vNode(id) { const n = S.nodes.get(id); if (n.kind === 'folder') folderView(id); else pageView(id); }
+function vCases() { folderView(null); }
 
 /* ================= Anmeldung & Start ================= */
 function loginScreen(msg = '') {
