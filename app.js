@@ -14,61 +14,172 @@ const endOfToday = () => { const d = new Date(); d.setHours(23, 59, 59, 999); re
 const imgOk = n => /^[\w.-]+\.(png|jpe?g|gif|webp)$/i.test(n || '');
 const plain = o => JSON.parse(JSON.stringify(o));
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+/* Icons: Tabler (wie Constellatio), 24er Raster, Strich 2 */
+const ic = (...d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d.map(p => `<path d="${p}"/>`).join('')}</svg>`;
+const CIRC = 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0';
+const RECT = 'M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12';
+const HH = ['M4 6v12', 'M12 6v12', 'M11 18h2', 'M3 18h2', 'M4 12h8', 'M3 6h2', 'M11 6h2'];
 const I = {
-  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
-  cards: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg>',
-  sets: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5v14M8 5v14M13 5l5 14"/></svg>',
-  repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>',
-  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
-  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
-  folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>',
-  stack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
-  play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4l13 8-13 8z"/></svg>',
-  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
-  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
-  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>',
-  starOn: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>',
-  side: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>',
-  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-  std: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v10H8l-4 4z"/></svg>',
-  sch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M8 12h12M12 18h8"/></svg>',
-  prob: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg>',
-  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
-  flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"/></svg>',
-  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  home: ic('M5 12l-2 0l9 -9l9 9l-2 0', 'M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7', 'M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6'),
+  search: ic('M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', 'M21 21l-6 -6'),
+  cardsNav: ic('M3.604 7.197l7.138 -3.109a.96 .96 0 0 1 1.27 .527l4.924 11.902a1 1 0 0 1 -.514 1.304l-7.137 3.109a.96 .96 0 0 1 -1.271 -.527l-4.924 -11.903a1 1 0 0 1 .514 -1.304l0 .001', 'M15 4h1a1 1 0 0 1 1 1v3.5', 'M20 6c.264 .112 .52 .217 .768 .315a1 1 0 0 1 .53 1.311l-2.298 5.374'),
+  cards: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h3.75a2 2 0 0 1 1.6.8l.45.6a4 4 0 0 0 6.4 0l.45-.6a2 2 0 0 1 1.6-.8H21"/><path d="M3 7h18"/><rect height="18" rx="2" width="18" x="3" y="3"/></svg>',
+  sets: ic('m16 6 4 14', 'M12 6v14', 'M8 8v12', 'M4 4v16'),
+  repeat: ic('M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3', 'M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3'),
+  trash: ic('M4 7l16 0', 'M10 11l0 6', 'M14 11l0 6', 'M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12', 'M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3'),
+  gear: ic('M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', 'M4 6l8 0', 'M16 6l4 0', 'M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', 'M4 12l2 0', 'M10 12l10 0', 'M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', 'M4 18l11 0', 'M19 18l1 0'),
+  folder: ic('M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2'),
+  folderOpen: ic('M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2'),
+  folderPlus: ic('M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5', 'M16 19h6', 'M19 16v6'),
+  folderTree: ic('M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z', 'M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z', 'M3 5a2 2 0 0 0 2 2h3', 'M3 3v13a2 2 0 0 0 2 2h3'),
+  stack: ic('M12 4l-8 4l8 4l8 -4l-8 -4', 'M4 12l8 4l8 -4', 'M4 16l8 4l8 -4'),
+  chevDown: ic('M6 9l6 6l6 -6'),
+  chevRight: ic('M9 6l6 6l-6 6'),
+  sideCollapse: ic(RECT, 'M9 4v16', 'M15 10l-2 2l2 2'),
+  sideExpand: ic(RECT, 'M9 4v16', 'M14 10l2 2l-2 2'),
+  expandAll: ic('M3 5h8', 'M3 12h8', 'M3 19h8', 'm15 8 3-3 3 3', 'm15 16 3 3 3-3'),
+  play: ic('M7 4v16l13 -8l-13 -8'),
+  plus: ic('M12 5l0 14', 'M5 12l14 0'),
+  dots: ic('M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', 'M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', 'M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0'),
+  star: ic('M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'),
+  clock: ic('M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0', 'M12 7v5l3 3'),
+  school: ic('M22 9l-10 -4l-10 4l10 4l10 -4v6', 'M6 10.6v5.4a6 3 0 0 0 12 0v-5.4'),
+  flame: ic('M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235'),
+  x: ic('M18 6l-12 12', 'M6 6l12 12'),
+  check: ic('M5 12l5 5l10 -10'),
+  checkCircle: ic(CIRC, 'M9 12l2 2l4 -4'),
+  alert: ic(CIRC, 'M12 8v4', 'M12 16h.01'),
+  info: ic(CIRC, 'M12 9h.01', 'M11 12h1v4h1'),
+  pen: ic('M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4', 'M13.5 6.5l4 4'),
+  eye: ic('M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0', 'M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6'),
+  restore: ic('M3.06 13a9 9 0 1 0 .49 -4.087', 'M3 4.001v5h5', 'M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0'),
+  std: ic('M15.02 19.52c-2.341 .736 -5 .606 -7.32 -.52l-4.7 1l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c1.649 1.407 2.575 3.253 2.742 5.152', 'M19 22v.01', 'M19 19a2.003 2.003 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483'),
+  sch: ic('M9 6h11', 'M12 12h8', 'M15 18h5', 'M5 6v.01', 'M8 12v.01', 'M11 18v.01'),
+  prob: ic('M7 20l10 0', 'M6 6l6 -1l6 1', 'M12 3l0 17', 'M9 12l-3 -6l-3 6a3 3 0 0 0 6 0', 'M21 12l-3 -6l-3 6a3 3 0 0 0 6 0'),
+  filter: ic('M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', 'M4 6l8 0', 'M16 6l4 0', 'M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', 'M4 12l2 0', 'M10 12l10 0', 'M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', 'M4 18l11 0', 'M19 18l1 0'),
+  sparkles: ic('M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z'),
+  max: ic('M16 4l4 0l0 4', 'M14 10l6 -6', 'M8 20l-4 0l0 -4', 'M4 20l6 -6', 'M16 20l4 0l0 -4', 'M14 14l6 6', 'M8 4l-4 0l0 4', 'M4 4l6 6'),
+  min: ic('M5 9l4 0l0 -4', 'M3 3l6 6', 'M5 15l4 0l0 4', 'M3 21l6 -6', 'M19 9l-4 0l0 -4', 'M15 9l6 -6', 'M19 15l-4 0l0 4', 'M15 15l6 6'),
+  up: ic('M12 5l0 14', 'M18 11l-6 -6', 'M6 11l6 -6'),
+  down: ic('M12 5l0 14', 'M18 13l-6 6', 'M6 13l6 6'),
+  indent: ic('M20 6l-11 0', 'M20 12l-7 0', 'M20 18l-11 0', 'M4 8l4 4l-4 4'),
+  outdent: ic('M20 6l-7 0', 'M20 12l-9 0', 'M20 18l-7 0', 'M8 8l-4 4l4 4'),
+  bold: ic('M7 5h6a3.5 3.5 0 0 1 0 7h-6l0 -7', 'M13 12h1a3.5 3.5 0 0 1 0 7h-7v-7'),
+  italic: ic('M11 5l6 0', 'M7 19l6 0', 'M14 5l-4 14'),
+  underline: ic('M7 5v5a5 5 0 0 0 10 0v-5', 'M5 19h14'),
+  strike: ic('M5 12l14 0', 'M16 6.5a4 2 0 0 0 -4 -1.5h-1a3.5 3.5 0 0 0 0 7h2a3.5 3.5 0 0 1 0 7h-1.5a4 2 0 0 1 -4 -1.5'),
+  h1: ic('M19 18v-8l-2 2', ...HH), h2: ic('M17 12a2 2 0 1 1 4 0c0 .591 -.417 1.318 -.816 1.858l-3.184 4.143l4 0', ...HH), h3: ic('M19 14a2 2 0 1 0 -2 -2', 'M17 16a2 2 0 1 0 2 -2', ...HH),
+  alignL: ic('M4 6l16 0', 'M4 12l10 0', 'M4 18l14 0'), alignC: ic('M4 6l16 0', 'M8 12l8 0', 'M6 18l12 0'),
+  ul: ic('M9 6l11 0', 'M9 12l11 0', 'M9 18l11 0', 'M5 6l0 .01', 'M5 12l0 .01', 'M5 18l0 .01'),
+  ol: ic('M11 6h9', 'M11 12h9', 'M12 18h8', 'M4 16a2 2 0 1 1 4 0c0 .591 -.5 1 -1 1.5l-3 2.5h4', 'M6 10v-6l-2 2'),
+  hilite: ic('M3 19h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4', 'M12.5 5.5l4 4', 'M4.5 13.5l4 4', 'M21 15v4h-8l4 -4z'),
+  clear: ic('M17 15l4 4m0 -4l-4 4', 'M7 6v-1h11v1', 'M7 19l4 0', 'M13 5l-4 14'),
+  upload: ic('M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2', 'M7 9l5 -5l5 5', 'M12 4l0 12'),
+  logout: ic('M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2', 'M9 12h12l-3 -3', 'M18 15l3 -3'),
+  mood1: ic(CIRC, 'M9 10l.01 0', 'M15 10l.01 0', 'M9.5 15.25a3.5 3.5 0 0 1 5 0'),
+  mood2: ic(CIRC, 'M9 10l.01 0', 'M15 10l.01 0', 'M9.5 16a10 10 0 0 1 6 -1.5'),
+  mood3: ic(CIRC, 'M9 10l.01 0', 'M15 10l.01 0', 'M9.5 15a3.5 3.5 0 0 0 5 0'),
+  mood4: ic(CIRC, 'M9 9l.01 0', 'M15 9l.01 0', 'M8 13a4 4 0 1 0 8 0h-8'),
 };
 const TYPE_LBL = { standard: 'Standard', schema: 'Schema', problem: 'Problem' };
+const TYPE_TIP = { standard: 'Frage', schema: 'Schema', problem: 'Problem' };
 const TYPE_IC = { standard: I.std, schema: I.sch, problem: I.prob };
-function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 3200); }
-function modal(inner, onMount, wide = false) {
-  layer.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"><div class="box ${wide ? 'wide' : ''}">${inner}</div></div>`;
-  const root = layer.firstElementChild; const close = () => { layer.innerHTML = ''; };
-  root.addEventListener('mousedown', e => { if (e.target === root) close(); });
-  root.querySelectorAll('[data-close]').forEach(b => b.onclick = close);
-  onMount && onMount(root, close); return close;
+const MOOD = ['', 'Nicht gewusst', 'Schwer gelernt', 'Gut gelernt', 'Einfach gelernt'];
+
+/* ================= Bausteine: Toast, Tooltip, Dialog, Popover, Menü ================= */
+function toast(msg, err = false) {
+  let box = $('.toasts'); if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.setAttribute('aria-live', 'polite'); document.body.append(box); }
+  const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.innerHTML = (err ? I.alert : I.checkCircle) + `<span>${esc(msg)}</span>`; box.append(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 200); }, err ? 6000 : 3500);
 }
-const mhead = t => `<div class="bh"><h3 style="margin:0">${t}</h3><button class="iconbtn" data-close aria-label="Schließen">✕</button></div>`;
-function ask(title, text, okLabel = 'OK', danger = false) {
-  return new Promise(res => modal(`${mhead(esc(title))}<div class="bb"><p class="mute" style="margin:0">${esc(text)}</p></div><div class="bf"><button class="btn" data-n>Abbrechen</button><button class="btn ${danger ? 'red' : 'pri'}" data-y>${esc(okLabel)}</button></div>`, (r, close) => {
-    r.querySelector('[data-n]').onclick = () => { close(); res(false); };
-    r.querySelector('[data-y]').onclick = () => { close(); res(true); };
-    r.querySelector('[data-close]').onclick = () => { close(); res(false); };
+let tipEl = null, tipT = 0;
+function hideTip() { clearTimeout(tipT); if (tipEl) { tipEl.remove(); tipEl = null; } }
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest('[data-tip]'); if (!el) return;
+  hideTip(); tipT = setTimeout(() => {
+    if (!document.body.contains(el)) return;
+    tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.setAttribute('role', 'tooltip'); tipEl.textContent = el.dataset.tip; document.body.append(tipEl);
+    const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    let top = r.bottom + 6; if (top + h > innerHeight - 8) top = r.top - h - 6;
+    tipEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; tipEl.style.top = top + 'px';
+  }, 400);
+});
+document.addEventListener('mouseout', e => { if (e.target.closest('[data-tip]')) hideTip(); });
+document.addEventListener('mousedown', hideTip, true);
+
+const xBtn = () => `<button class="iconbtn x" data-close aria-label="Schließen">${I.x}</button>`;
+const mhead = (t, d = '') => `<div class="bh"><h2>${t}</h2>${d ? `<p>${d}</p>` : ''}</div>${xBtn()}`;
+function modal(inner, onMount, size = '') {
+  const ov = document.createElement('div'); ov.className = 'ovl';
+  const d = document.createElement('div'); d.className = 'dlg ' + size; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.tabIndex = -1;
+  d.innerHTML = inner; layer.append(ov, d);
+  const h = d.querySelector('.bh h2'); if (h) { h.id = 'dt' + uid().slice(0, 8); d.setAttribute('aria-labelledby', h.id); }
+  const back = document.activeElement; let done = false;
+  const close = () => { if (done) return; done = true; closePops(); ov.classList.add('out'); d.classList.add('out'); setTimeout(() => { ov.remove(); d.remove(); if (back && back.focus && document.body.contains(back)) back.focus(); }, 150); };
+  const tryClose = () => (d._guard ? d._guard(close) : close());
+  d._close = tryClose;
+  ov.addEventListener('mousedown', tryClose);
+  d.querySelectorAll('[data-close]').forEach(b => b.onclick = tryClose);
+  onMount && onMount(d, close);
+  if (!d.contains(document.activeElement)) d.focus();
+  return close;
+}
+function ask(title, text, okLabel = 'OK', danger = false, noLabel = 'Abbrechen') {
+  return new Promise(res => modal(`${mhead(esc(title), esc(text))}<div class="bf"><button class="btn ${danger ? 'outline' : ''}" data-n>${esc(noLabel)}</button><button class="btn ${danger ? 'danger' : 'pri'}" data-y>${esc(okLabel)}</button></div>`, (r, close) => {
+    let v = false; r._guard = c => { c(); res(v); };
+    r.querySelector('[data-n]').onclick = () => r._close();
+    r.querySelector('[data-y]').onclick = () => { v = true; r._close(); };
+    setTimeout(() => r.querySelector('[data-y]').focus());
   }));
 }
-function popMenu(anchor, items) {
-  const m = document.createElement('div'); m.className = 'menu';
-  m.innerHTML = items.map((it, i) => `<button data-i="${i}" class="${it.danger ? 'dz' : ''}">${esc(it.label)}</button>`).join('');
-  document.body.append(m);
-  const r = anchor.getBoundingClientRect(); const w = m.offsetWidth, h = m.offsetHeight;
-  m.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
-  m.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + 'px';
-  const off = e => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('mousedown', off, true); } };
-  setTimeout(() => document.addEventListener('mousedown', off, true));
-  m.querySelectorAll('button').forEach(b => b.onclick = () => { m.remove(); document.removeEventListener('mousedown', off, true); items[+b.dataset.i].act(); });
+/* Popover unter einem Element; schließt bei Klick daneben oder Escape */
+function closePops() { $$('.pop').forEach(p => p._close && p._close()); }
+function popover(anchor, html, { cls = '', align = 'end', width = 0, onClose } = {}) {
+  closePops();
+  const p = document.createElement('div'); p.className = 'pop ' + cls; p.innerHTML = html; if (width) p.style.width = width + 'px';
+  document.body.append(p); anchor.setAttribute('aria-expanded', 'true');
+  const place = () => { const r = anchor.getBoundingClientRect(); const w = p.offsetWidth, h = p.offsetHeight; const left = align === 'start' ? r.left : align === 'stretch' ? r.left : r.right - w; p.style.left = Math.max(8, Math.min(left, innerWidth - w - 8)) + 'px'; const below = r.bottom + 4 + h <= innerHeight - 8 || r.top - h - 4 < 8; p.classList.toggle('up', !below); p.style.top = (below ? r.bottom + 4 : r.top - h - 4) + 'px'; };
+  if (align === 'stretch') p.style.width = anchor.getBoundingClientRect().width + 'px';
+  place();
+  let done = false;
+  const off = e => { if (!p.contains(e.target) && !anchor.contains(e.target)) close(); };
+  const close = () => { if (done) return; done = true; anchor.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', off, true); removeEventListener('resize', close); p.classList.add('out'); setTimeout(() => p.remove(), 100); onClose && onClose(); };
+  p._close = close; p._place = place;
+  setTimeout(() => document.addEventListener('mousedown', off, true)); addEventListener('resize', close);
+  return { el: p, close };
 }
+function popMenu(anchor, items, align = 'end') {
+  const { el, close } = popover(anchor, `<div class="menu" role="menu">${items.map((it, i) => it.sep ? '<hr role="separator">' : `<button role="menuitem" data-i="${i}" class="${it.danger ? 'dz' : ''}">${it.icon || ''}<span>${esc(it.label)}</span>${it.checked ? `<span class="ck">${I.check}</span>` : ''}</button>`).join('')}</div>`, { align });
+  el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { close(); items[+b.dataset.i].act(); });
+  const first = el.querySelector('[data-i]'); first && first.focus();
+  el.addEventListener('keydown', e => { const bs = $$('[data-i]', el); const i = bs.indexOf(document.activeElement); if (e.key === 'ArrowDown') { e.preventDefault(); bs[(i + 1) % bs.length].focus(); } if (e.key === 'ArrowUp') { e.preventDefault(); bs[(i - 1 + bs.length) % bs.length].focus(); } });
+}
+/* Mehrfachauswahl mit Suche (wie Constellatios Sets-/Tags-Auswahl) */
+function multiPick(anchor, { placeholder, options, selected, onToggle, allowNew }) {
+  const { el, close } = popover(anchor, `<div class="cmd"><div class="cin">${I.search}<input type="text" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></div><div class="cl" role="listbox" aria-multiselectable="true"></div></div>`, { align: 'stretch' });
+  const inp = el.querySelector('input'), list = el.querySelector('.cl'); let act = 0;
+  const draw = () => {
+    const q = inp.value.trim().toLowerCase(); const shown = options.filter(o => !q || (o.label + ' ' + (o.path || '')).toLowerCase().includes(q)).slice(0, 400);
+    const neu = allowNew && q && !options.some(o => o.label.toLowerCase() === q) ? `<div class="co" data-new="1" role="option">${I.plus}<span>„${esc(inp.value.trim())}“ hinzufügen</span></div>` : '';
+    list.innerHTML = neu + shown.map(o => `<div class="co" role="option" data-v="${esc(o.value)}" aria-checked="${selected.has(o.value)}"><span class="bx">${selected.has(o.value) ? I.check : ''}</span><span>${esc(o.label)}</span>${o.path ? `<span class="path">${esc(o.path)}</span>` : ''}</div>`).join('') || (neu ? '' : '<div class="none">Nichts gefunden.</div>');
+    const cos = $$('.co', list); act = Math.min(act, cos.length - 1); cos.forEach((c, i) => c.classList.toggle('act', i === act));
+    cos.forEach(c => { c.onmousedown = e => e.preventDefault(); c.onclick = () => pick(c); });
+  };
+  const pick = c => { if (c.dataset.new) { onToggle(inp.value.trim(), true); inp.value = ''; } else onToggle(c.dataset.v); draw(); };
+  inp.oninput = () => { act = 0; draw(); };
+  inp.onkeydown = e => { const cos = $$('.co', list); if (e.key === 'ArrowDown') { e.preventDefault(); act = Math.min(cos.length - 1, act + 1); draw(); cos[act]?.scrollIntoView({ block: 'nearest' }); } else if (e.key === 'ArrowUp') { e.preventDefault(); act = Math.max(0, act - 1); draw(); } else if (e.key === 'Enter') { e.preventDefault(); cos[act] && pick(cos[act]); } };
+  draw(); inp.focus(); return close;
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const pops = $$('.pop:not(.out)'); if (pops.length) { e.preventDefault(); pops.at(-1)._close(); return; }
+  const sh = $('.sheet:not(.out)'); if (sh) { e.preventDefault(); sh._close(); return; }
+  const dl = $$('.dlg:not(.out)').at(-1); if (dl) { e.preventDefault(); dl._close(); }
+});
+const anyOverlay = () => !!(layer.querySelector('.dlg:not(.out),.sheet:not(.out)') || $('.pop:not(.out)'));
 
 /* ================= Zustand & Speichern ================= */
-const S = { db: null, uid: null, imgUrls: {}, sets: new Map(), cards: new Map(), settings: { newPerDay: 0, retention: 0.9, favorites: [] }, stats: {}, ready: false, open: new Set(), sel: new Set(), kf: { q: '', type: '', status: '', tag: '', sort: 'updated', page: 0 }, sf: { q: '', page: 0 }, setsQ: '' };
+const S = { db: null, uid: null, imgUrls: {}, sets: new Map(), cards: new Map(), settings: { newPerDay: 0, retention: 0.9, favorites: [] }, stats: {}, ready: false, open: new Set(), sel: new Set(), ssel: new Set(), kf: { q: '', sort: 'updated', page: 0, types: new Set(), statuses: new Set(), tags: new Set() }, sf: { id: null, q: '', page: 0, sort: 'updated' }, setsF: { q: '', sort: 'updated', page: 0 } };
 let review = null;
 const setStatus = t => { const el = $('#status'); if (el) el.textContent = t; S.statusText = t; };
 let wq = Promise.resolve();
@@ -79,10 +190,10 @@ function write(fn) {
 const SB_URL = 'https://xgufigatwredchknozyd.supabase.co', SB_KEY = 'sb_publishable_2vzZ9Ot1HdBbMKuT2LnqMQ_tp2YCXqQ';
 const toRow = c => ({ id: c.id, type: c.content?.type || c.type || 'standard', content: c.content, set_ids: c.setIds || [], images: c.images || [], tags: c.tags || [], srs: c.srs || null, created_at: c.createdAt || new Date().toISOString(), updated_at: c.updatedAt || new Date().toISOString(), deleted_at: c.deletedAt || null });
 const fromRow = r => ({ id: r.id, type: r.type, content: r.content, setIds: r.set_ids || [], images: r.images || [], tags: r.tags || [], srs: r.srs || undefined, createdAt: r.created_at, updatedAt: r.updated_at, deletedAt: r.deleted_at || undefined });
-const setRow = s => ({ id: s.id, name: s.name, description: s.description || '', parent_id: s.parentId || null, position: s.position ?? 0, created_at: s.createdAt || new Date().toISOString(), updated_at: new Date().toISOString() });
+const setDbRow = s => ({ id: s.id, name: s.name, description: s.description || '', parent_id: s.parentId || null, position: s.position ?? 0, created_at: s.createdAt || new Date().toISOString(), updated_at: new Date().toISOString() });
 const ok = async p => { const { error } = await p; if (error) throw error; };
 function saveCard(c) { c.updatedAt = new Date().toISOString(); delete c._t; S.cards.set(c.id, c); return write(() => ok(S.db.from('cards').upsert(toRow(c)))); }
-function saveSet(s) { S.sets.set(s.id, s); return write(() => ok(S.db.from('sets').upsert(setRow(s)))); }
+function saveSet(s) { s.updatedAt = new Date().toISOString(); S.sets.set(s.id, s); return write(() => ok(S.db.from('sets').upsert(setDbRow(s)))); }
 function delSet(id) { S.sets.delete(id); return write(() => ok(S.db.from('sets').delete().eq('id', id))); }
 function delCardForever(id) { S.cards.delete(id); return write(() => ok(S.db.from('cards').delete().eq('id', id))); }
 function saveSettings() { return write(() => ok(S.db.from('settings').upsert({ user_id: S.uid, data: plain(S.settings) }))); }
@@ -119,7 +230,6 @@ function preview(c, now = Date.now()) {
   mk(1, 3, nextD(d, 1), forgetS(d, s, r), now + 5 * MIN, { lapses: (o.lapses || 0) + 1 }); mk(2, 2, nextD(d, 2), sh, now + hi * DAY); mk(3, 2, nextD(d, 3), sg, now + gi * DAY); mk(4, 2, nextD(d, 4), se, now + ei * DAY);
   return out;
 }
-function fmtIvl(ms) { const m = ms / MIN; if (m < 60) return Math.max(1, Math.round(m)) + ' Min.'; const h = m / 60; if (h < 24) return Math.round(h) + ' Std.'; const d = h / 24; if (d < 31) return Math.round(d) + ' T.'; if (d < 365) return String(+(d / 30.4).toFixed(1)).replace('.', ',') + ' Mon.'; return String(+(d / 365).toFixed(1)).replace('.', ',') + ' J.'; }
 const isDue = c => !isNew(c) && Date.parse(c.srs.due) <= endOfToday();
 
 /* ================= Sets ================= */
@@ -147,32 +257,12 @@ const roman = n => { const m = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'
 const letter = n => { let s = ''; n++; while (n > 0) { n--; s = String.fromCharCode(97 + n % 26) + s; n = Math.floor(n / 26); } return s; };
 function numLabel(level, i) { switch (level) { case 1: return letter(i).toUpperCase() + '.'; case 2: return roman(i + 1) + '.'; case 3: return (i + 1) + '.'; case 4: return letter(i) + ')'; case 5: return letter(i).repeat(2) + ')'; case 6: return letter(i).repeat(3) + ')'; case 7: return '(' + (i + 1) + ')'; default: return '(' + letter(i) + ')'; } }
 function flatSteps(steps, out = []) { (steps || []).forEach(s => { out.push(s); flatSteps(s.subSteps, out); }); return out; }
-function schemaHTML(steps, shown = Infinity, level = 1, ctr = { n: 0 }) {
-  let h = '';
-  (steps || []).forEach((s, i) => {
-    if (ctr.n >= shown) return; ctr.n++;
-    const notes = (s.notes || []).filter(n => strip(n)).map(n => `<div class="note rich">${clean(n)}</div>`).join('');
-    const sub = s.subSteps && s.subSteps.length ? schemaHTML(s.subSteps, shown, level + 1, ctr) : '';
-    h += `<div class="st l${level}"><div class="no">${numLabel(level, i)}</div><div><div class="box rich">${clean(s.title) || '<span class="mute">(ohne Titel)</span>'}</div>${notes}${sub ? `<div class="kids">${sub}</div>` : ''}</div></div>`;
-  });
-  return h;
-}
-const imgsHTML = c => (c.images || []).filter(n => imgOk(n) && S.imgUrls[n]).map(n => `<p><img src="${esc(S.imgUrls[n])}" alt="Bild zur Karte" loading="lazy"></p>`).join('');
-function backHTML(c) {
-  const x = c.content || {}; let h = '';
-  if (x.type === 'schema') h = `<div class="sch">${schemaHTML(x.steps)}</div>`;
-  else if (x.type === 'problem') h = (x.opinions || []).map(o => `<div class="op ${o.highlight ? 'hl' : ''}"><b>${esc(strip(o.title))}</b><div class="rich">${clean(o.content)}</div></div>`).join('') + (strip(x.case) ? `<h3 style="margin-top:16px">Fallbezug</h3><div class="rich">${clean(x.case)}</div>` : '') + (strip(x.solution) ? `<h3 style="margin-top:16px">Stellungnahme</h3><div class="rich">${clean(x.solution)}</div>` : '');
-  else h = `<div class="rich">${clean(x.answer)}</div>`;
-  return h + imgsHTML(c);
-}
-function frontHTML(c) { const x = c.content || {}; if (x.type === 'schema') return `<div class="q serif">${esc(strip(x.title) || 'Schema')}</div>`; if (x.type === 'problem') return `<div class="small mute" style="text-align:center;margin-bottom:6px">Problem</div><div class="q serif">${esc(strip(x.problem))}</div>`; return `<div class="q rich">${clean(x.question)}</div>`; }
-function statusTag(c) { if (c.deletedAt) return '<span class="tag">gelöscht</span>'; if (isNew(c)) return '<span class="tag new">Neu</span>'; if (isDue(c)) return `<span class="tag due">${I.clock} Fällig</span>`; return `<span class="tag ok">in ${fmtIvl(Date.parse(c.srs.due) - Date.now())}</span>`; }
 
 /* ================= Laden & Import ================= */
 async function loadAll() {
   setStatus('Lade Sets …');
   const ss = await S.db.from('sets').select('*'); if (ss.error) throw ss.error;
-  S.sets.clear(); ss.data.forEach(r => S.sets.set(r.id, { id: r.id, name: r.name, description: r.description, parentId: r.parent_id, position: r.position, createdAt: r.created_at }));
+  S.sets.clear(); ss.data.forEach(r => S.sets.set(r.id, { id: r.id, name: r.name, description: r.description, parentId: r.parent_id, position: r.position, createdAt: r.created_at, updatedAt: r.updated_at }));
   setStatus('Lade Karten …'); S.cards.clear();
   for (let from = 0; from < 200000; from += 1000) {
     const { data, error } = await S.db.from('cards').select('*').order('id').range(from, from + 999); if (error) throw error;
@@ -182,7 +272,7 @@ async function loadAll() {
   const st = await S.db.from('settings').select('data').maybeSingle(); if (st.data) Object.assign(S.settings, st.data.data);
   const stats = await S.db.from('stats').select('day,data'); (stats.data || []).forEach(r => { S.stats[r.day] = { ...r.data }; });
   await loadImages();
-  S.ready = true; setStatus(`${live().length} Karten gespeichert`);
+  S.ready = true; setStatus('');
 }
 async function loadImages() {
   const names = [...new Set(live().flatMap(c => c.images || []).filter(imgOk))]; if (!names.length) return;
@@ -200,7 +290,7 @@ async function runImport(box, files) {
     let data; try { data = JSON.parse(await json.text()); } catch (e) { return out('<p>Die Datei konnte nicht gelesen werden.</p>'); }
     const sets = (data.sets || []).filter(x => !S.sets.has(x.id)), cards = (data.cards || []).filter(x => !S.cards.has(x.id));
     total = sets.length + cards.length; done = 0; tick('gespeichert');
-    for (let i = 0; i < sets.length; i += 200) { const part = sets.slice(i, i + 200).map(x => ({ id: x.id, name: x.name, description: x.description || '', parentId: x.parentId || null, position: x.position ?? 0, createdAt: x.createdAt })); await ok(S.db.from('sets').upsert(part.map(setRow))); part.forEach(x => S.sets.set(x.id, x)); done += part.length; tick('gespeichert'); }
+    for (let i = 0; i < sets.length; i += 200) { const part = sets.slice(i, i + 200).map(x => ({ id: x.id, name: x.name, description: x.description || '', parentId: x.parentId || null, position: x.position ?? 0, createdAt: x.createdAt })); await ok(S.db.from('sets').upsert(part.map(setDbRow))); part.forEach(x => S.sets.set(x.id, x)); done += part.length; tick('gespeichert'); }
     for (let i = 0; i < cards.length; i += 200) { const part = cards.slice(i, i + 200).map(x => ({ id: x.id, type: x.content.type, content: x.content, setIds: x.setIds || [], images: x.images || [], tags: x.tags || [], createdAt: x.createdAt, updatedAt: x.updatedAt || x.createdAt })); await ok(S.db.from('cards').upsert(part.map(toRow))); part.forEach(x => S.cards.set(x.id, x)); done += part.length; tick('gespeichert'); }
     nSets = sets.length; nCards = cards.length;
   }
@@ -208,45 +298,94 @@ async function runImport(box, files) {
   out(`<p><span style="font-weight:700">Fertig.</span> ${nSets} Sets, ${nCards} Karten und ${imgs.length} Bilder importiert.</p>`); drawSide();
 }
 
+function fmtLong(ms) { const m = ms / MIN; if (m < 60) return Math.max(1, Math.round(m)) + ' Min.'; const h = m / 60; if (h < 24) return Math.round(h) + ' Std.'; const d = h / 24; if (d < 1.5) return 'morgen'; if (d < 31) return Math.round(d) + ' Tagen'; if (d < 365) return String(+(d / 30.4).toFixed(1)).replace('.', ',') + ' Mon.'; return String(+(d / 365).toFixed(1)).replace('.', ',') + ' J.'; }
+function schemaHTML(steps, shown = Infinity, level = 1, ctr = { n: 0 }, animAt = -1) {
+  let h = '';
+  (steps || []).forEach((s, i) => {
+    if (ctr.n >= shown) return; const idx = ctr.n++;
+    const notes = (s.notes || []).filter(n => strip(n)).map(n => `<div class="note rich">${clean(n)}</div>`).join('');
+    const sub = s.subSteps && s.subSteps.length ? schemaHTML(s.subSteps, shown, level + 1, ctr, animAt) : '';
+    h += `<div class="st ${level <= 3 ? 'l' + level : 'lx'} ${idx === animAt ? 'anim-in' : ''}"><div class="no">${numLabel(level, i)}</div><div class="bd"><div class="box"><div class="rich">${clean(s.title) || '<span class="muted">(ohne Titel)</span>'}</div></div>${notes}${sub ? `<div class="kids">${sub}</div>` : ''}</div></div>`;
+  });
+  return h;
+}
+const imgsHTML = c => (c.images || []).filter(n => imgOk(n) && S.imgUrls[n]).map(n => `<p><img src="${esc(S.imgUrls[n])}" alt="Bild zur Karte" loading="lazy"></p>`).join('');
+function backHTML(c) {
+  const x = c.content || {}; let h = '';
+  if (x.type === 'schema') h = `<div class="sch">${schemaHTML(x.steps)}</div>`;
+  else if (x.type === 'problem') h = (x.opinions || []).map(o => `<div class="op ${o.highlight ? 'hl' : ''}"><b>${esc(strip(o.title))}</b><div class="rich">${clean(o.content)}</div></div>`).join('') + (strip(x.case) ? `<div class="sect">Fallbezug</div><div class="rich">${clean(x.case)}</div>` : '') + (strip(x.solution) ? `<div class="sect">Stellungnahme</div><div class="rich">${clean(x.solution)}</div>` : '');
+  else h = `<div class="rich">${clean(x.answer)}</div>`;
+  return h + `<div class="rich">${imgsHTML(c)}</div>`;
+}
+function frontHTML(c) { const x = c.content || {}; if (x.type === 'schema') return `<div class="q">${esc(strip(x.title) || 'Schema')}</div>`; if (x.type === 'problem') return `<div class="ptype">Problem</div><div class="q">${esc(strip(x.problem))}</div>`; return `<div class="q rich">${clean(x.question)}</div>`; }
+function statusTag(c) { if (c.deletedAt) return '<span class="tag">Gelöscht</span>'; if (isNew(c)) return '<span class="tag">Neu</span>'; if (isDue(c)) return `<span class="tag due">${I.clock}Fällig</span>`; return `<span class="tag">in ${fmtLong(Date.parse(c.srs.due) - Date.now())}</span>`; }
+const moodChip = c => { const g = c.srs?.last_rating; return g ? `<span class="mood m${g}" role="img" aria-label="${MOOD[g]}" data-tip="${MOOD[g]}">${I['mood' + g]}</span>` : ''; };
+
 /* ================= Seitenleiste ================= */
 function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; return { v: ['home', 'start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen'].includes(h) ? h : 'home' }; }
+function setCollapsed(v) { appEl.classList.toggle('collapsed', v); try { localStorage.setItem('pheSide', v ? '0' : '1'); } catch (e) {} hideTip(); }
+try { if (localStorage.getItem('pheSide') === '0' && innerWidth > 900) appEl.classList.add('collapsed'); } catch (e) {}
+function treeNode(s, active) {
+  const k = kids(s.id).length; const op = S.open.has(s.id);
+  return `<li data-li="${esc(s.id)}"><button class="nv ${s.id === active ? 'on' : ''}" data-open="${esc(s.id)}" title="${esc(pathOf(s.id))}">${k ? (op ? I.folderOpen : I.folder) : I.stack}<span>${esc(s.name)}</span></button>${k ? `<button class="tg" data-tog="${esc(s.id)}" aria-expanded="${op}" aria-label="${esc(s.name)}: Untersets">${I.chevDown}</button>` : ''}${k && op ? `<ul>${kids(s.id).map(x => treeNode(x, active)).join('')}</ul>` : ''}</li>`;
+}
+function bindTree(root) {
+  root.querySelectorAll('[data-tog]').forEach(b => b.onclick = e => {
+    e.stopPropagation(); const id = b.dataset.tog; const li = b.closest('li'); const open = !S.open.has(id);
+    open ? S.open.add(id) : S.open.delete(id); b.setAttribute('aria-expanded', open);
+    const nv = li.querySelector(':scope > .nv'); nv.querySelector('svg').outerHTML = open ? I.folderOpen : I.folder;
+    if (open) { const r = route(); li.insertAdjacentHTML('beforeend', `<ul>${kids(id).map(x => treeNode(x, r.v === 'set' ? r.id : null)).join('')}</ul>`); bindTree(li.querySelector(':scope > ul')); }
+    else li.querySelector(':scope > ul')?.remove();
+  });
+  root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { appEl.classList.remove('open'); go('set-' + b.dataset.open); });
+}
 function drawSide() {
-  const r = route(); const all = live(); const c = countsOf(all); const todo = c.due + newAllowed(c.nw); const trash = [...S.cards.values()].filter(x => x.deletedAt).length;
-  const active = r.v === 'set' ? r.id : null; if (active && S.ready && S.lastActive !== active) { ancestors(active).forEach(a => S.open.add(a.id)); if (kids(active).length) S.open.add(active); S.lastActive = active; }
-  const tree = (pid, depth) => kids(pid).map(s => { const k = kids(s.id).length; const op = S.open.has(s.id); return `<div class="tr ${s.id === active ? 'on' : ''}" style="padding-left:${6 + depth * 14}px"><button class="tn" data-open="${esc(s.id)}" title="${esc(pathOf(s.id))}">${k ? I.folder : I.stack}<span>${esc(s.name)}</span></button>${k ? `<button class="tg" data-tog="${esc(s.id)}" aria-label="${op ? 'Zuklappen' : 'Aufklappen'}">${op ? '▴' : '▾'}</button>` : ''}</div>${k && op ? tree(s.id, depth + 1) : ''}`; }).join('');
+  const r = route(); const ready = S.ready; const all = ready ? live() : []; const c = countsOf(all); const todo = c.due + newAllowed(c.nw); const trash = ready ? [...S.cards.values()].filter(x => x.deletedAt).length : 0;
+  const active = r.v === 'set' ? r.id : null; if (active && ready && S.lastActive !== active) { ancestors(active).forEach(a => S.open.add(a.id)); S.lastActive = active; }
   const favs = (S.settings.favorites || []).filter(id => S.sets.has(id));
-  const nav = (v, ic, lbl, cnt) => `<button class="nv ${r.v === v || (v === 'sets' && r.v === 'set') ? 'on' : ''}" data-go="${v}">${ic}<span>${lbl}</span>${cnt ? `<span class="cnt">${cnt}</span>` : ''}</button>`;
+  const rv = review ? 'wiederholen' : r.v; const nav = (v, ic, lbl, cnt) => `<button class="nv ${rv === v || (v === 'sets' && rv === 'set') ? 'on' : ''}" data-go="${v}" ${rv === v ? 'aria-current="page"' : ''}>${ic}<span>${lbl}</span>${cnt ? `<span class="cnt">${cnt}</span>` : ''}</button>`;
   const ri = (v, on, ic, lbl, extra = '') => `<button class="ri ${on ? 'on' : ''}" data-go="${v}" ${extra}>${ic}<span>${lbl}</span></button>`;
-  $('#rail').innerHTML = `<button class="logo" data-go="home" title="§§ Herrmann" aria-label="Zur Übersicht">§§</button>
-    ${ri('home', r.v === 'home', I.home, 'Start')}${ri('karten', r.v === 'karten', I.search, 'Suche', 'data-search="1"')}${ri('start', ['start', 'sets', 'set', 'papierkorb', 'karten'].includes(r.v) && !S.searchMode, I.cards, 'Karteikarten')}${ri('wiederholen', r.v === 'wiederholen', I.repeat, 'Wiederholen')}
-    <span class="grow"></span>${ri('einstellungen', r.v === 'einstellungen', I.gear, 'Einstellungen')}<div class="me" title="Michel Herrmann">MH</div>`;
-  side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Seitenleiste ein- oder ausblenden">${I.side}</button></div>
+  const sk = w => `<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px"><span class="sk" style="width:16px;height:16px;border-radius:4px"></span><span class="sk" style="height:12px;width:${w}%"></span></div>`;
+  $('#rail').innerHTML = `<button class="logo" data-go="home" aria-label="Zur Übersicht" data-tip="Übersicht">§§</button>
+    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten')}
+    <span class="grow"></span>${ri('einstellungen', r.v === 'einstellungen', I.gear, '', 'aria-label="Einstellungen" data-tip="Einstellungen" style="min-height:36px"')}<div class="me" title="Michel Herrmann">MH</div>`;
+  side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
   <div class="scroll">
-    ${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}
-    <div class="sec"><div class="lb">Favoriten</div>${favs.length ? favs.map(id => `<div class="tr ${id === active ? 'on' : ''}" style="padding-left:6px"><button class="tn" data-open="${esc(id)}">${I.starOn.replace('<svg', '<svg style="color:#d4a017"')}<span>${esc(S.sets.get(id).name)}</span></button></div>`).join('') : '<p>Markiere ein Set mit dem Stern.</p>'}</div>
-    <div class="sec"><div class="lb">Sets<span><button id="sx" title="Alle auf- oder zuklappen" aria-label="Alle auf- oder zuklappen">⇅</button><button id="sn" title="Neues Set" aria-label="Neues Set">+</button></span></div>${tree(null, 0) || '<p>Noch keine Sets.</p>'}</div>
+    <div class="grp">${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
+    <div class="grp"><div class="lb"><span>Favoriten</span></div>${!ready ? sk(70) + sk(55) : favs.length ? `<ul class="tree">${favs.map(id => `<li><button class="nv ${id === active ? 'on' : ''}" data-open="${esc(id)}" title="${esc(pathOf(id))}">${I.star.replace('<svg', '<svg style="color:#dbb31c;fill:#dbb31c"')}<span>${esc(S.sets.get(id).name)}</span></button></li>`).join('')}</ul>` : '<p class="hint">Markiere ein Set mit dem Stern.</p>'}</div>
+    <div class="grp"><div class="lb"><span>Sets</span><button id="sx" aria-label="Alle aufklappen" data-tip="${S.open.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="sn" aria-label="Set erstellen" data-tip="Set erstellen">${I.plus}</button></div>${!ready ? sk(70) + sk(50) + sk(60) : `<ul class="tree">${kids(null).map(s => treeNode(s, active)).join('')}</ul>` + (S.sets.size ? '' : '<p class="hint">Noch keine Sets.</p>')}</div>
   </div>
-  <div class="ft">${nav('einstellungen', I.gear, 'Einstellungen')}<div class="small mute" id="status" style="padding:4px 10px">${esc(S.statusText || '')}</div></div>`;
-  $('#col').onclick = () => { if (innerWidth <= 900) appEl.classList.remove('open'); else appEl.classList.toggle('collapsed'); };
+  <div class="ft">${nav('einstellungen', I.gear, 'Einstellungen')}<div class="status" id="status">${esc(S.statusText || '')}</div></div>`;
+  $('#col').onclick = () => { if (innerWidth <= 900) appEl.classList.remove('open'); else setCollapsed(true); };
   $('#sn').onclick = () => setDialog(null, null);
-  $('#sx').onclick = () => { if (S.open.size) S.open.clear(); else S.sets.forEach((_, id) => S.open.add(id)); drawSide(); };
-  side.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => { const id = b.dataset.tog; S.open.has(id) ? S.open.delete(id) : S.open.add(id); drawSide(); });
-  side.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { appEl.classList.remove('open'); go('set-' + b.dataset.open); });
+  $('#sx').onclick = () => { if (S.open.size) S.open.clear(); else S.sets.forEach((_, id) => { if (kids(id).length) S.open.add(id); }); drawSide(); };
+  bindTree(side);
 }
 function newAllowed(nw) { const today = S.stats[dayKey()] || {}; return S.settings.newPerDay > 0 ? Math.min(nw, Math.max(0, S.settings.newPerDay - (today.newCards || 0))) : nw; }
 
 /* ================= Navigation ================= */
 function go(h) { if (review && !h.startsWith('#')) review = null; if (location.hash !== '#' + h) location.hash = h; else render(); }
-window.addEventListener('hashchange', () => { review = null; render(); });
-document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); appEl.classList.remove('open'); review = null; go(b.dataset.go); if (b.dataset.search) setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 50); } });
-const topbar = (eyebrow, title, sub, btns = '', crumbs = '') => `<div class="top"><div style="display:flex;gap:10px;align-items:flex-start"><button class="iconbtn menubtn" id="mb" aria-label="Menü">${I.side}</button><div>${crumbs ? `<div class="crumbs">${crumbs}</div>` : `<div class="eyebrow">${eyebrow}</div>`}<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div></div><div class="row">${btns}</div></div>`;
+window.addEventListener('hashchange', () => { review = null; render(); window.scrollTo(0, 0); });
+document.addEventListener('click', e => {
+  if (appEl.classList.contains('open') && !e.target.closest('#sidewrap,#mb')) { appEl.classList.remove('open'); return; }
+  const x = e.target.closest('[data-expand]'); if (x) { setCollapsed(false); return; }
+  const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); appEl.classList.remove('open'); review = null; go(b.dataset.go); if (b.dataset.search) setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 60); }
+});
+const crumbSep = `<span aria-hidden="true">${I.chevRight}</span>`;
+const topbar = (eyebrow, title, sub, btns = '', crumbs = '') => `<div class="top ${sub ? 'line' : ''}"><button class="iconbtn expand" data-expand aria-label="Menü einblenden" data-tip="Menü einblenden">${I.sideExpand}</button><button class="iconbtn menubtn" id="mb" aria-label="Menü">${I.sideExpand}</button><div class="tl">${crumbs ? `<nav class="crumbs" aria-label="Pfad">${crumbs}</nav>` : eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${btns ? `<div class="acts">${btns}</div>` : ''}</div>`;
 function bindTop() { const mb = $('#mb'); if (mb) mb.onclick = () => appEl.classList.add('open'); }
 function rerender() { if (review) { review.cur = S.cards.get(review.cur.id) || review.cur; if (review.cur.deletedAt) return nextCard(); drawSide(); drawReview(); } else render(); }
+function skeleton() {
+  const b = (w, h, r = 8) => `<div class="sk" style="width:${w};height:${h}px;border-radius:${r}px"></div>`;
+  main.innerHTML = `<div class="top line"><div class="tl" style="gap:8px">${b('90px', 12)}${b('260px', 32)}${b('200px', 14)}</div></div>
+  <div class="stats">${[1, 2, 3].map(() => `<div class="stat" style="display:flex;flex-direction:column;gap:12px">${b('60%', 14)}${b('40%', 28)}</div>`).join('')}</div>
+  <div class="blk">${b('160px', 20)}<div class="tbl">${[1, 2, 3, 4, 5].map(() => `<div class="tw" style="grid-template-columns:1fr 80px 120px;display:grid">${b('70%', 14)}${b('40px', 14)}${b('80px', 14)}</div>`).join('')}</div></div>`;
+}
 function render() {
-  if (!S.db) { main.innerHTML = `<h1>§§ Herrmann</h1><p>Die Datenbank ist nicht erreichbar. Bitte Internetverbindung prüfen und die Seite neu laden.</p>`; return; }
+  if (!S.db) { main.innerHTML = topbar('', '§§ Herrmann', 'Die Datenbank ist nicht erreichbar. Bitte Internetverbindung prüfen und die Seite neu laden.'); bindTop(); return; }
   if (!S.ready) return;
-  drawSide(); if (review) return drawReview();
-  const r = route(); S.sel.clear();
+  closePops(); drawSide(); if (review) return drawReview();
+  const r = route(); appEl.classList.toggle('noside', r.v === 'home'); S.sel.clear(); S.ssel.clear();
   if (r.v === 'set') { if (S.sets.has(r.id)) vSet(r.id); else go('sets'); }
   else if (r.v === 'wiederholen') startReview({ scope: null, mode: 'sr', label: 'Alle Karten' });
   else ({ home: vHome, start: vStart, karten: vKarten, sets: vSets, papierkorb: vTrash, einstellungen: vSettings })[r.v]();
@@ -254,41 +393,50 @@ function render() {
 }
 
 /* ================= Tabellen ================= */
-function setRows(list) {
-  return list.map(s => { const c = countsOf(cardsIn(s.id)); const hasK = kids(s.id).length; return `<div class="tw g-set"><button class="nm" data-open="${esc(s.id)}"><span class="ic">${hasK ? I.folder : I.stack}</span><span>${esc(s.name)}</span></button>
-    <div class="num hide">${c.all}</div><div class="tags hide">${c.due ? `<span class="tag due">${I.clock} ${c.due} fällig</span>` : ''}${c.nw ? `<span class="tag new">${c.nw} neu</span>` : ''}${!c.due && !c.nw ? '<span class="mute">–</span>' : ''}</div>
-    <div class="acts"><button class="btn sm" data-learn="${esc(s.id)}" ${c.all ? '' : 'disabled'}>${I.play} Set abfragen</button><button class="iconbtn star ${isFav(s.id) ? 'on' : ''}" data-fav="${esc(s.id)}" aria-label="Favorit">${isFav(s.id) ? I.starOn : I.star}</button><button class="iconbtn" data-smenu="${esc(s.id)}" aria-label="Weitere Aktionen">${I.dots}</button></div></div>`; }).join('');
+const hasTree = s => s.parentId || kids(s.id).length;
+const setHead = (ck = false) => `<div class="th g-set ${ck ? 'ck' : ''}" role="row">${ck ? '<input type="checkbox" id="sselall" aria-label="Alle auswählen">' : ''}<span>Set</span><span class="hide">Karten</span><span class="hide">Zu lernen</span><span class="sr-only" style="font-size:0">Aktionen</span></div>`;
+function setRow(s, c, { ck = false, learnOwn = false } = {}) {
+  return `<div class="tw g-set ${ck ? 'ck' : ''} ${ck && S.ssel.has(s.id) ? 'sel' : ''}">${ck ? `<input type="checkbox" data-ssel="${esc(s.id)}" ${S.ssel.has(s.id) ? 'checked' : ''} aria-label="${esc(s.name)} auswählen">` : ''}
+    <div style="display:flex;align-items:center;gap:8px;min-width:0"><button class="nm" data-open="${esc(s.id)}" title="${esc(pathOf(s.id))}"><span class="ic" role="img" aria-label="Set">${I.stack}</span><span>${esc(s.name)}</span></button>${hasTree(s) ? `<button class="tree-btn" data-tree="${esc(s.id)}" aria-label="Position im Set-Baum" data-tip="Position im Set-Baum">${I.folderTree}</button>` : ''}</div>
+    <div class="num hide">${c.all}</div><div class="tags hide">${c.due ? `<span class="tag due">${I.clock}${c.due} fällig</span>` : ''}${c.nw ? `<span class="tag">${c.nw} neu</span>` : ''}${!c.due && !c.nw ? '<span class="muted">–</span>' : ''}</div>
+    <div class="acts"><button class="btn sm" ${learnOwn ? 'data-learnown' : 'data-learn'}="${esc(s.id)}" ${c.all ? '' : 'disabled'}>${I.play}Set abfragen</button><button class="iconbtn star ${isFav(s.id) ? 'on' : ''}" data-fav="${esc(s.id)}" aria-label="${isFav(s.id) ? 'Aus Favoriten entfernen' : 'Zu Favoriten'}" data-tip="${isFav(s.id) ? 'Aus Favoriten entfernen' : 'Zu Favoriten'}">${I.star}</button><button class="iconbtn" data-smenu="${esc(s.id)}" aria-label="Weitere Aktionen">${I.dots}</button></div></div>`;
 }
-const setHead = '<div class="th g-set"><span>Set</span><span class="hide">Karten</span><span class="hide">Zu lernen</span><span></span></div>';
+function treePop(id, anchor) {
+  const chain = [...ancestors(id), S.sets.get(id)]; const ch = kids(id);
+  const row = (s, d, cur) => `<button class="tp ${cur ? 'cur' : ''}" data-tp="${esc(s.id)}" style="padding-left:${6 + d * 16}px">${cur ? I.folderOpen : I.folder}<span>${esc(s.name)}</span></button>`;
+  const { el, close } = popover(anchor, `<div class="treepop">${chain.map((s, d) => row(s, d, s.id === id)).join('')}${ch.map(s => row(s, chain.length, false)).join('')}</div>`, { align: 'start' });
+  el.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { close(); go('set-' + b.dataset.tp); });
+}
 function bindSetRows(root = main) {
   root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => go('set-' + b.dataset.open));
   root.querySelectorAll('[data-learn]').forEach(b => b.onclick = () => learnDialog(b.dataset.learn));
   root.querySelectorAll('[data-fav]').forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
   root.querySelectorAll('[data-smenu]').forEach(b => b.onclick = () => setMenu(b.dataset.smenu, b));
+  root.querySelectorAll('[data-tree]').forEach(b => b.onclick = () => treePop(b.dataset.tree, b));
 }
 function cardTable(list, opts) {
   const per = 50; const st = opts.state; const pages = Math.max(1, Math.ceil(list.length / per)); st.page = Math.min(st.page || 0, pages - 1);
   const slice = list.slice(st.page * per, st.page * per + per);
-  const allSel = slice.length && slice.every(c => S.sel.has(c.id));
-  return `${S.sel.size ? `<div class="selbar"><b>${S.sel.size} ausgewählt</b><span style="flex:1"></span><button class="btn sm" data-bulk="learn">Abfragen</button><button class="btn sm" data-bulk="add">Zu Set hinzufügen</button><button class="btn sm" data-bulk="move">Verschieben</button>${opts.setId ? '<button class="btn sm" data-bulk="remove">Aus diesem Set entfernen</button>' : ''}<button class="btn sm" data-bulk="trash">Löschen</button><button class="btn sm" data-bulk="none">Auswahl aufheben</button></div>` : ''}
-  <div class="tbl"><div class="th g-card"><input type="checkbox" id="selall" ${allSel ? 'checked' : ''} aria-label="Alle auf dieser Seite auswählen"><span>Karte</span><span class="hide">Sets</span><span>Fällig</span><span></span></div>
-  ${slice.map(c => { const t = c.content?.type || 'standard'; const sets = (c.setIds || []).filter(x => S.sets.has(x)); return `<div class="tw g-card"><input type="checkbox" data-sel="${esc(c.id)}" ${S.sel.has(c.id) ? 'checked' : ''} aria-label="Karte auswählen"><div class="ctitle" data-view="${esc(c.id)}"><span class="ic ${t}" title="${TYPE_LBL[t]}">${TYPE_IC[t]}</span><span class="t">${esc(titleOf(c))}</span></div>
-    <div class="hide" style="display:flex;flex-direction:column;min-width:0">${sets.slice(0, 2).map(x => `<button class="setlink" data-open="${esc(x)}" title="${esc(pathOf(x))}">${esc(S.sets.get(x).name)}</button>`).join('')}${sets.length > 2 ? `<span class="small mute">+${sets.length - 2} weitere</span>` : ''}</div>
-    <div>${statusTag(c)}</div><button class="iconbtn" data-cmenu="${esc(c.id)}" aria-label="Weitere Aktionen">${I.dots}</button></div>`; }).join('') || `<div class="empty">${opts.empty || 'Keine Karten gefunden.'}</div>`}
-  ${pages > 1 ? `<div class="pager"><button class="btn sm" data-pg="-1" ${st.page ? '' : 'disabled'}>‹ Zurück</button><span class="small mute">Seite ${st.page + 1} von ${pages}</span><button class="btn sm" data-pg="1" ${st.page < pages - 1 ? '' : 'disabled'}>Weiter ›</button></div>` : ''}</div>`;
+  const nSel = slice.filter(c => S.sel.has(c.id)).length;
+  return `${S.sel.size ? `<div class="selbar" role="toolbar" aria-label="Auswahl"><b style="font-weight:500">${S.sel.size} ausgewählt</b><span style="flex:1"></span><button class="btn" data-bulk="learn">${I.play}Abfragen</button><button class="btn" data-bulk="add">Zu Set hinzufügen</button><button class="btn" data-bulk="move">Verschieben</button>${opts.setId ? '<button class="btn" data-bulk="remove">Aus diesem Set entfernen</button>' : ''}<button class="btn" data-bulk="trash">${I.trash}Löschen</button><button class="iconbtn" data-bulk="none" aria-label="Auswahl aufheben" data-tip="Auswahl aufheben" style="color:inherit">${I.x}</button></div>` : ''}
+  <div class="tbl"><div class="th g-card"><input type="checkbox" id="selall" ${nSel && nSel === slice.length ? 'checked' : ''} aria-label="Alle auf dieser Seite auswählen"><span>Karte</span><span class="hide">Sets</span><span>Fällig</span><span></span></div>
+  ${slice.map(c => { const t = c.content?.type || 'standard'; const sets = (c.setIds || []).filter(x => S.sets.has(x)); const mood = moodChip(c); return `<div class="tw g-card ${S.sel.has(c.id) ? 'sel' : ''}"><input type="checkbox" data-sel="${esc(c.id)}" ${S.sel.has(c.id) ? 'checked' : ''} aria-label="${esc(titleOf(c))} auswählen"><div class="ctitle" data-view="${esc(c.id)}"><span class="ic" role="img" aria-label="${TYPE_TIP[t]}">${TYPE_IC[t]}</span><div class="tx"><span class="t">${esc(titleOf(c))}</span>${mood ? `<div class="meta">${mood}</div>` : ''}</div></div>
+    <div class="hide setcol">${sets.slice(0, 2).map(x => `<button class="setlink" data-open="${esc(x)}" title="${esc(pathOf(x))}">${esc(S.sets.get(x).name)}</button>`).join('')}${sets.length > 2 ? `<span class="small muted">+${sets.length - 2} weitere</span>` : ''}</div>
+    <div>${statusTag(c)}</div><button class="iconbtn" data-cmenu="${esc(c.id)}" aria-label="Weitere Aktionen">${I.dots}</button></div>`; }).join('') || `<div class="empty"><span class="ic lg">${I.cards}</span><h3>${opts.emptyTitle || 'Keine Karten gefunden'}</h3><p>${opts.empty || 'Passe die Suche oder die Filter an.'}</p>${opts.emptyBtn || ''}</div>`}
+  ${pages > 1 ? `<div class="pager"><button class="btn sm" data-pg="-1" ${st.page ? '' : 'disabled'}>Zurück</button><span class="small muted">Seite ${st.page + 1} von ${pages}</span><button class="btn sm" data-pg="1" ${st.page < pages - 1 ? '' : 'disabled'}>Weiter</button></div>` : ''}</div>`;
 }
 function bindCardTable(list, opts, redraw) {
   const per = 50; const st = opts.state; const slice = list.slice(st.page * per, st.page * per + per);
   main.querySelectorAll('[data-view]').forEach(el => el.onclick = () => viewCard(el.dataset.view));
   main.querySelectorAll('[data-sel]').forEach(cb => cb.onchange = () => { cb.checked ? S.sel.add(cb.dataset.sel) : S.sel.delete(cb.dataset.sel); redraw(); });
-  const sa = $('#selall'); if (sa) sa.onchange = () => { slice.forEach(c => sa.checked ? S.sel.add(c.id) : S.sel.delete(c.id)); redraw(); };
+  const sa = $('#selall'); if (sa) { const n = slice.filter(c => S.sel.has(c.id)).length; sa.indeterminate = n > 0 && n < slice.length; sa.onchange = () => { const on = !slice.every(c => S.sel.has(c.id)); slice.forEach(c => on ? S.sel.add(c.id) : S.sel.delete(c.id)); redraw(); }; }
   main.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { st.page += +b.dataset.pg; redraw(); window.scrollTo(0, 0); });
   main.querySelectorAll('.tw [data-open]').forEach(b => b.onclick = e => { e.stopPropagation(); go('set-' + b.dataset.open); });
   main.querySelectorAll('[data-cmenu]').forEach(b => b.onclick = () => { const c = S.cards.get(b.dataset.cmenu); popMenu(b, [
-    { label: 'Ansehen', act: () => viewCard(c.id) }, { label: 'Bearbeiten', act: () => editor(c.id) },
-    { label: 'Nur diese Karte abfragen', act: () => startReview({ cardIds: [c.id], mode: 'manual', label: 'Einzelkarte' }) },
-    { label: 'Lernstand zurücksetzen', act: async () => { delete c.srs; await saveCard(c); toast('Lernstand zurückgesetzt'); rerender(); } },
-    { label: 'In den Papierkorb', danger: true, act: async () => { c.deletedAt = new Date().toISOString(); await saveCard(c); toast('In den Papierkorb gelegt'); rerender(); } }]); });
+    { label: 'Ansehen', icon: I.eye, act: () => viewCard(c.id) }, { label: 'Bearbeiten', icon: I.pen, act: () => editor(c.id) },
+    { label: 'Nur diese Karte abfragen', icon: I.play, act: () => startReview({ cardIds: [c.id], mode: 'manual', label: 'Einzelkarte' }) },
+    { label: 'Lernstand zurücksetzen', icon: I.restore, act: async () => { delete c.srs; await saveCard(c); toast('Lernstand zurückgesetzt'); rerender(); } },
+    { sep: 1 }, { label: 'Löschen', icon: I.trash, danger: true, act: async () => { c.deletedAt = new Date().toISOString(); await saveCard(c); toast('In den Papierkorb gelegt'); rerender(); } }]); });
   main.querySelectorAll('[data-bulk]').forEach(b => b.onclick = () => bulk(b.dataset.bulk, opts.setId));
 }
 async function bulk(a, setId) {
@@ -297,16 +445,56 @@ async function bulk(a, setId) {
   if (a === 'learn') return startReview({ cardIds: ids, mode: 'ask', label: 'Auswahl' });
   if (a === 'trash') { if (!await ask('Karten löschen?', `${plural(cards.length, 'Karte kommt', 'Karten kommen')} in den Papierkorb.`, 'Löschen', true)) return; for (const c of cards) { c.deletedAt = new Date().toISOString(); await saveCard(c); } S.sel.clear(); toast('In den Papierkorb gelegt'); return rerender(); }
   if (a === 'remove') { for (const c of cards) { const left = (c.setIds || []).filter(x => x !== setId); c.setIds = left.length ? left : [await ensureOhneSet()]; await saveCard(c); } S.sel.clear(); toast('Aus dem Set entfernt'); return rerender(); }
-  pickSet(a === 'add' ? 'Zu welchem Set hinzufügen?' : 'Wohin verschieben?', async target => { for (const c of cards) { c.setIds = a === 'add' ? [...new Set([...(c.setIds || []), target])] : [target]; await saveCard(c); } S.sel.clear(); toast(a === 'add' ? 'Hinzugefügt' : 'Verschoben'); rerender(); });
+  pickSet(a === 'add' ? 'Zu Set hinzufügen' : 'Verschieben', a === 'add' ? 'Die Karten bleiben zusätzlich in ihren bisherigen Sets.' : 'Die Karten liegen danach nur noch in diesem Set.', async target => { for (const c of cards) { c.setIds = a === 'add' ? [...new Set([...(c.setIds || []), target])] : [target]; await saveCard(c); } S.sel.clear(); toast(a === 'add' ? 'Hinzugefügt' : 'Verschoben'); rerender(); });
 }
-function pickSet(title, cb, exclude = new Set()) {
-  modal(`${mhead(esc(title))}<div class="bb"><input type="search" id="pq" placeholder="Set suchen" style="width:100%;margin-bottom:8px"><div class="pick" id="pl" style="max-height:340px"></div></div>`, (r, close) => {
-    const draw = q => { r.querySelector('#pl').innerHTML = flatTree().filter(x => !exclude.has(x.s.id) && (!q || pathOf(x.s.id).toLowerCase().includes(q))).map(x => `<label style="padding-left:${6 + x.depth * 16}px;cursor:pointer" data-p="${esc(x.s.id)}">${esc(x.s.name)}</label>`).join(''); r.querySelectorAll('[data-p]').forEach(l => l.onclick = () => { close(); cb(l.dataset.p); }); };
-    draw(''); const q = r.querySelector('#pq'); q.focus(); q.oninput = () => draw(q.value.toLowerCase());
+function pickSet(title, desc, cb, exclude = new Set()) {
+  modal(`${mhead(esc(title), esc(desc))}<div class="bb"><div class="cmd" style="border:1px solid var(--border);border-radius:12px;overflow:hidden"><div class="cin">${I.search}<input type="text" id="pq" placeholder="Sets durchsuchen" aria-label="Sets durchsuchen"></div><div class="cl" id="pl" style="max-height:320px"></div></div></div>`, (r, close) => {
+    const draw = q => { r.querySelector('#pl').innerHTML = flatTree().filter(x => !exclude.has(x.s.id) && (!q || pathOf(x.s.id).toLowerCase().includes(q))).map(x => `<button class="co" data-p="${esc(x.s.id)}" style="padding-left:${8 + (q ? 0 : x.depth * 16)}px">${kids(x.s.id).length ? I.folder : I.stack}<span>${esc(x.s.name)}</span>${q && x.depth ? `<span class="path">${esc(ancestors(x.s.id).map(a => a.name).join(' › '))}</span>` : ''}</button>`).join('') || '<div class="none">Kein Set gefunden.</div>'; r.querySelectorAll('[data-p]').forEach(l => l.onclick = () => { close(); cb(l.dataset.p); }); };
+    draw(''); const q = r.querySelector('#pq'); q.focus(); q.oninput = () => draw(q.value.toLowerCase().trim());
   });
 }
+/* Sortieren und Filtern (wie Constellatio: Textknopf mit Menü, Filter als Seitenblatt) */
+const SORTS = [['updated', 'Letzte Änderung'], ['created', 'Erstellt'], ['due', 'Fälligkeit'], ['alpha', 'Alphabetisch']];
+const sortBtn = (v, sorts = SORTS) => `<button class="sortbtn" id="srt" aria-haspopup="menu">Sortieren: <b>${sorts.find(s => s[0] === v)?.[1] || sorts[0][1]}</b>${I.chevDown}</button>`;
+function bindSort(state, redraw, sorts = SORTS) { const b = $('#srt'); if (b) b.onclick = () => popMenu(b, sorts.map(([k, l]) => ({ label: l, checked: state.sort === k, act: () => { state.sort = k; state.page = 0; redraw(); } }))); }
+function sortCards(list, by) {
+  const due = c => isNew(c) ? Infinity : Date.parse(c.srs.due);
+  if (by === 'created') list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  else if (by === 'due') list.sort((a, b) => due(a) - due(b));
+  else if (by === 'alpha') list.sort((a, b) => titleOf(a).localeCompare(titleOf(b), 'de'));
+  else list.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+}
+const STATUS = [['due', 'Fällig'], ['new', 'Neu'], ['learned', 'Gelernt']];
+function applyFilter(list, f) {
+  if (f.types?.size) list = list.filter(c => f.types.has(c.content?.type || 'standard'));
+  if (f.statuses?.size) list = list.filter(c => (f.statuses.has('due') && isDue(c)) || (f.statuses.has('new') && isNew(c)) || (f.statuses.has('learned') && !isNew(c) && !isDue(c)));
+  if (f.tags?.size) list = list.filter(c => (c.tags || []).some(t => f.tags.has(t)));
+  if (f.q) { const q = f.q.toLowerCase().trim(); list = list.filter(c => textOf(c).includes(q)); }
+  return list;
+}
+const nFilter = f => (f.types?.size || 0) + (f.statuses?.size || 0) + (f.tags?.size || 0);
+const filterBtn = f => `<button class="btn sm" id="flt">${I.filter}Filter${nFilter(f) ? `<span class="fbadge">${nFilter(f)}</span>` : ''}</button>`;
+function filterSheet(f, base, redraw) {
+  ['types', 'statuses', 'tags'].forEach(k => { if (!f[k]) f[k] = new Set(); });
+  const tags = [...new Set(base.flatMap(c => c.tags || []))].sort((a, b) => a.localeCompare(b, 'de'));
+  const ov = document.createElement('div'); ov.className = 'ovl'; const sh = document.createElement('div'); sh.className = 'sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Filter');
+  const open = { types: true, statuses: true, tags: true }; let tq = '';
+  const sec = (k, title, opts) => `<div class="fsec"><button aria-expanded="${open[k]}" data-sec="${k}">${title}${I.chevDown}</button>${open[k] ? `<div class="opts">${k === 'tags' ? `<label class="search" style="padding:0;min-height:0;background:none">${I.search}<input type="search" id="tq" placeholder="Tags suchen" value="${esc(tq)}"></label>` : ''}${opts.map(([v, l]) => `<label><input type="checkbox" data-f="${k}" value="${esc(v)}" ${f[k].has(v) ? 'checked' : ''}>${esc(l)}</label>`).join('') || '<p class="small muted" style="padding:6px 4px">Keine Tags vorhanden.</p>'}</div>` : ''}</div>`;
+  const draw = () => {
+    const n = applyFilter(base, { ...f, q: f.q }).length;
+    sh.innerHTML = `<div class="sh"><h2>Filter</h2><button class="btn sm ghost" id="frs" ${nFilter(f) ? '' : 'disabled'} style="background:none">Alle zurücksetzen</button><button class="iconbtn" data-x aria-label="Schließen">${I.x}</button></div>
+      <div class="sb">${sec('types', 'Typ', Object.entries(TYPE_LBL))}${sec('statuses', 'Status', STATUS)}${sec('tags', 'Tags', tags.filter(t => !tq || t.toLowerCase().includes(tq.toLowerCase())).map(t => [t, t]))}</div>
+      <div class="sf"><button class="btn pri" data-x>${plural(n, 'Ergebnis', 'Ergebnisse')} anzeigen</button></div>`;
+    sh.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
+    sh.querySelector('#frs').onclick = () => { f.types.clear(); f.statuses.clear(); f.tags.clear(); f.page = 0; draw(); redraw(); };
+    sh.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { open[b.dataset.sec] = !open[b.dataset.sec]; draw(); });
+    sh.querySelectorAll('[data-f]').forEach(i => i.onchange = () => { const s = f[i.dataset.f]; i.checked ? s.add(i.value) : s.delete(i.value); f.page = 0; draw(); redraw(); });
+    const t = sh.querySelector('#tq'); if (t) t.oninput = () => { tq = t.value; const p = t.selectionStart; draw(); const t2 = sh.querySelector('#tq'); t2.focus(); t2.setSelectionRange(p, p); };
+  };
+  let done = false; const close = () => { if (done) return; done = true; ov.classList.add('out'); sh.classList.add('out'); setTimeout(() => { ov.remove(); sh.remove(); }, 300); };
+  sh._close = close; ov.onmousedown = close; layer.append(ov, sh); draw(); sh.querySelector('[data-x]').focus();
+}
 
-/* ================= Ansichten ================= */
 /* ================= Übersicht (Home) ================= */
 const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const dayStat = k => S.stats[k] || {};
@@ -317,20 +505,20 @@ function vHome() {
   const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = dayKey(d); return { k, min: Math.round((dayStat(k).seconds || 0) / 60), lbl: WD[d.getDay()].slice(0, 2), name: WD[d.getDay()], today: i === 6, act: active(k) }; });
   const mx = Math.max(10, ...days.map(d => d.min)); const todayMin = days[6].min;
   const rows = flatTree().map(x => ({ s: x.s, c: countsOf(cardsIn(x.s.id, false)) })).filter(x => x.c.due).sort((a, b) => b.c.due - a.c.due).slice(0, 6);
-  const recent = [...all].sort((a, b) => (b.srs?.last_review || '').localeCompare(a.srs?.last_review || '')).filter(x => x.srs?.last_review).slice(0, 5);
-  main.innerHTML = topbar('Dein Überblick', `Willkommen zurück, Michel!`, `${WD[now.getDay()]}, ${now.getDate()}. ${now.toLocaleDateString('de-DE', { month: 'long' })} · ${plural(st, 'Tag', 'Tage')} Streak`, `<button class="btn pri" id="wl" ${c.due + nl ? '' : 'disabled'}>Weiterlernen</button>`)
+  const recent = [...all].filter(x => x.srs?.last_review).sort((a, b) => b.srs.last_review.localeCompare(a.srs.last_review)).slice(0, 5);
+  main.innerHTML = topbar('Dein Überblick', 'Willkommen zurück, Michel!', `${WD[now.getDay()]}, ${now.getDate()}. ${now.toLocaleDateString('de-DE', { month: 'long' })} · ${plural(st, 'Tag', 'Tage')} Streak`, `<button class="btn pri" id="wl" ${c.due + nl ? '' : 'disabled'}>Weiterlernen</button>`)
   + `<div class="hgrid">
-    <div class="stat hc"><span>${I.clock} Lernzeit heute</span><div class="big"><b>${Math.floor(todayMin / 60)}</b> h <b>${todayMin % 60}</b> min</div>
-      <div class="bars">${days.map(d => `<div class="bc" title="${d.name}: ${d.min} min"><span class="bv">${d.min}</span><i class="${d.today ? 'td' : ''}" style="height:${Math.max(2, d.min / mx * 100)}%"></i><span class="bl">${d.lbl}</span></div>`).join('')}</div></div>
-    <div class="stat hc"><span>${I.flame} Streak</span><div class="big"><b>${st}</b> ${st === 1 ? 'Tag' : 'Tage'}</div>
+    <div class="stat hc"><div class="hh">${I.clock}Lernzeit heute</div><div class="big"><b>${Math.floor(todayMin / 60)}</b>h <b>${todayMin % 60}</b>min</div>
+      <div class="bars">${days.map((d, i) => `<div class="bc" title="${d.name}: ${d.min} min"><span class="bv">${d.min}</span><i class="${d.today ? 'td' : ''}" style="height:${Math.max(2, d.min / mx * 100)}%;animation-delay:${i * 40}ms"></i><span class="bl">${d.lbl}</span></div>`).join('')}</div></div>
+    <div class="stat hc"><div class="hh">${I.flame}Streak</div><div class="big"><b>${st}</b>${st === 1 ? 'Tag' : 'Tage'}</div>
       <ul class="wk">${days.map(d => `<li class="${d.act ? 'on' : ''} ${d.today ? 'td' : ''}">${d.name}</li>`).join('')}</ul></div>
-    <div class="stat hc"><span>${I.cards.replace('<svg', '<svg width="14" height="14"')} Heute zu lernen</span><div class="big"><b>${c.due + nl}</b> Karten</div>
+    <div class="stat hc"><div class="hh">${I.cardsNav}Heute zu lernen</div><div class="big"><b>${c.due + nl}</b>Karten</div>
       <div class="hl"><div><b>${c.due}</b><span>fällig</span></div><div><b>${nl}</b><span>neu</span></div><div><b>${dayStat(dayKey()).reviews || 0}</b><span>heute abgefragt</span></div></div>
       <button class="btn sm" data-go="start" style="margin-top:auto;align-self:flex-start">Zu den Karteikarten</button></div>
   </div>
-  <div class="shd" style="margin-top:28px"><h2>Weiterlernen</h2><a href="#sets" class="small">Alle Sets</a></div>
-  <div class="tbl">${rows.length ? setRowsOwn(rows) : '<div class="empty">Keine fälligen Karten. Gut gemacht!</div>'}</div>
-  ${recent.length ? `<div class="shd"><h2>Zuletzt abgefragt</h2></div><div class="tbl">${recent.map(x => `<div class="tw" style="grid-template-columns:minmax(0,1fr) auto"><div class="ctitle" data-view="${esc(x.id)}"><span class="ic ${x.content?.type}">${TYPE_IC[x.content?.type || 'standard']}</span><span class="t">${esc(titleOf(x))}</span></div>${statusTag(x)}</div>`).join('')}</div>` : ''}`;
+  <div class="blk"><div class="shd"><h2>Weiterlernen</h2><a href="#sets" class="link">Alle Sets</a></div>
+  <div class="tbl">${rows.length ? setHead() + rows.map(x => setRow(x.s, x.c, { learnOwn: true })).join('') : `<div class="empty"><span class="ic lg">${I.checkCircle}</span><h3>Alles erledigt</h3><p>Keine fälligen Karten. Gut gemacht!</p></div>`}</div></div>
+  ${recent.length ? `<div class="blk"><div class="shd"><h2>Zuletzt abgefragt</h2></div><div class="tbl">${recent.map(x => `<div class="tw" style="grid-template-columns:minmax(0,1fr) auto"><div class="ctitle" data-view="${esc(x.id)}"><span class="ic">${TYPE_IC[x.content?.type || 'standard']}</span><div class="tx"><span class="t">${esc(titleOf(x))}</span></div></div>${statusTag(x)}</div>`).join('')}</div></div>` : ''}`;
   $('#wl').onclick = () => startReview({ scope: null, mode: 'sr', label: 'Alle Karten' });
   main.querySelectorAll('[data-view]').forEach(el => el.onclick = () => viewCard(el.dataset.view));
   bindSetRows();
@@ -346,89 +534,76 @@ setInterval(() => {
 }, 15000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && unsaved && S.ready) { unsaved = 0; saveStats(dayKey()); } });
 
+const statsHTML = c => `<div class="stats"><div class="stat"><div class="lbl">${I.repeat}Wiederholungen insgesamt</div><span class="val">${c.reps}</span></div><div class="stat"><div class="lbl">${I.clock}Fällige Karten</div><span class="val">${c.due}</span></div><div class="stat"><div class="lbl">${I.school}Noch nicht gelernt</div><span class="val">${c.nw}</span></div></div>`;
 function vStart() {
   const all = live(); const c = countsOf(all); const nl = newAllowed(c.nw);
   const rows = flatTree().map(x => ({ s: x.s, c: countsOf(cardsIn(x.s.id, false)) })).filter(x => x.c.due || x.c.nw).sort((a, b) => b.c.due - a.c.due || b.c.nw - a.c.nw);
-  main.innerHTML = topbar('Karteikarten', 'Start', all.length ? `Heute sind ${c.due + nl} Karten zu lernen: fällige und neue.` : 'Noch keine Karten. Importiere sie unter Einstellungen oder erstelle eine.', `<button class="btn" id="nk">${I.plus} Karte erstellen</button><button class="btn pri" id="go" ${c.due + nl ? '' : 'disabled'}>${I.play} Alle abfragen</button>`)
-  + `<div class="stats"><div class="stat"><span>${I.repeat.replace('<svg', '<svg width="14" height="14"')} Wiederholungen insgesamt</span><b>${c.reps}</b></div><div class="stat"><span>${I.clock} Fällige Karten</span><b>${c.due}</b></div><div class="stat"><span>${I.cards.replace('<svg', '<svg width="14" height="14"')} Noch nicht gelernt</span><b>${c.nw}</b></div></div>
-  <div class="shd"><h2>Heute zu lernen</h2></div><div class="tbl">${setHead}${setRowsOwn(rows) || '<div class="empty">Für heute ist alles gelernt.</div>'}</div>`;
-  $('#nk').onclick = () => editor(null); $('#go').onclick = () => startReview({ scope: null, mode: 'sr', label: 'Alle Karten' }); bindSetRows();
+  main.innerHTML = topbar('Karteikarten', 'Start', all.length ? `Heute sind ${c.due + nl} Karten zu lernen: fällige und neue.` : 'Erstelle deine ersten Karten. Im Spaced-Repetition-Modus kommen sie genau dann wieder, wenn du sie brauchst.', `<button class="btn" id="nk">${I.plus}Karte erstellen</button><button class="btn pri" id="go" ${c.due + nl ? '' : 'disabled'}>${I.play}Alle abfragen</button>`)
+  + statsHTML(c) + `<div class="blk"><h2>Heute zu lernen</h2><div class="tbl">${rows.length ? setHead() + rows.map(x => setRow(x.s, x.c, { learnOwn: true })).join('') : `<div class="empty"><span class="ic lg">${I.checkCircle}</span><h3>Für heute ist alles gelernt</h3><p>Morgen geht es weiter.</p></div>`}</div></div>`;
+  $('#nk').onclick = () => newCard(); $('#go').onclick = () => startReview({ scope: null, mode: 'sr', label: 'Alle Karten' }); bindSetRows();
 }
-function setRowsOwn(rows) { return rows.map(({ s, c }) => `<div class="tw g-set"><button class="nm" data-open="${esc(s.id)}"><span class="ic">${kids(s.id).length ? I.folder : I.stack}</span><span title="${esc(pathOf(s.id))}">${esc(s.name)}</span></button><div class="num hide">${c.all}</div><div class="tags hide">${c.due ? `<span class="tag due">${I.clock} ${c.due} fällig</span>` : ''}${c.nw ? `<span class="tag new">${c.nw} neu</span>` : ''}</div><div class="acts"><button class="btn sm" data-learnown="${esc(s.id)}">${I.play} Set abfragen</button><button class="iconbtn star ${isFav(s.id) ? 'on' : ''}" data-fav="${esc(s.id)}" aria-label="Favorit">${isFav(s.id) ? I.starOn : I.star}</button><button class="iconbtn" data-smenu="${esc(s.id)}" aria-label="Weitere Aktionen">${I.dots}</button></div></div>`).join(''); }
-document.addEventListener('click', e => { const b = e.target.closest('[data-learnown]'); if (b) startReview({ scope: [b.dataset.learnown], mode: 'ask', label: S.sets.get(b.dataset.learnown)?.name }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-learnown]'); if (b) startReview({ scope: [b.dataset.learnown], mode: 'ask', label: S.sets.get(b.dataset.learnown)?.name, own: true }); });
 
+function searchBox(id, ph, val) { return `<label class="search">${I.search}<input type="search" id="${id}" placeholder="${ph}" value="${esc(val)}" aria-label="${ph}"></label>`; }
+function bindSearch(id, state, key, redraw) { let tm; const el = $('#' + id); if (!el) return; el.oninput = e => { state[key] = e.target.value; state.page = 0; clearTimeout(tm); tm = setTimeout(() => { const p = e.target.selectionStart; redraw(); const q = $('#' + id); q.focus(); q.setSelectionRange(p, p); }, 250); }; }
 function vKarten() {
-  const f = S.kf; let list = live();
-  if (f.type) list = list.filter(c => c.content?.type === f.type);
-  if (f.tag) list = list.filter(c => (c.tags || []).includes(f.tag));
-  if (f.status === 'due') list = list.filter(isDue); else if (f.status === 'new') list = list.filter(isNew); else if (f.status === 'learned') list = list.filter(c => !isNew(c) && !isDue(c));
-  if (f.q) { const q = f.q.toLowerCase().trim(); list = list.filter(c => textOf(c).includes(q)); }
-  sortCards(list, f.sort);
-  const tags = [...new Set(live().flatMap(c => c.tags || []))].sort((a, b) => a.localeCompare(b, 'de'));
-  const opts = { state: f, empty: 'Keine Karten gefunden.' };
-  main.innerHTML = topbar('Karteikarten', 'Meine Karten', '', `<button class="btn pri" id="nk">${I.plus} Karte erstellen</button>`)
-  + `<div class="toolbar"><input type="search" id="q" placeholder="Karten durchsuchen" value="${esc(f.q)}" style="width:260px">
-    <select id="ft" aria-label="Typ"><option value="">Alle Typen</option>${Object.entries(TYPE_LBL).map(([k, v]) => `<option value="${k}" ${f.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
-    <select id="fst" aria-label="Status"><option value="">Jeder Status</option><option value="due" ${f.status === 'due' ? 'selected' : ''}>Fällig</option><option value="new" ${f.status === 'new' ? 'selected' : ''}>Neu</option><option value="learned" ${f.status === 'learned' ? 'selected' : ''}>Gelernt</option></select>
-    ${tags.length ? `<select id="ftg" aria-label="Tag"><option value="">Alle Tags</option>${tags.map(t => `<option ${f.tag === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
-    <span class="grow"></span><span class="small mute">Gesamt: ${list.length}</span>${sortSelect(f.sort)}</div>${cardTable(list, opts)}`;
-  const redraw = () => vKarten();
-  let tm; $('#q').oninput = e => { f.q = e.target.value; f.page = 0; clearTimeout(tm); tm = setTimeout(() => { const p = e.target.selectionStart; redraw(); const q = $('#q'); q.focus(); q.setSelectionRange(p, p); }, 250); };
-  $('#ft').onchange = e => { f.type = e.target.value; f.page = 0; redraw(); };
-  $('#fst').onchange = e => { f.status = e.target.value; f.page = 0; redraw(); };
-  if ($('#ftg')) $('#ftg').onchange = e => { f.tag = e.target.value; f.page = 0; redraw(); };
-  $('#srt').onchange = e => { f.sort = e.target.value; redraw(); };
-  $('#nk').onclick = () => editor(null);
-  bindCardTable(list, opts, redraw); bindTop();
+  const f = S.kf; const base = live(); const list = applyFilter(base, f); sortCards(list, f.sort);
+  const opts = { state: f, emptyTitle: base.length ? 'Keine Karten gefunden' : 'Noch keine Karten', empty: base.length ? 'Passe die Suche oder die Filter an.' : 'Erstelle deine erste Karte.', emptyBtn: base.length ? '' : `<button class="btn pri" data-newcard>${I.plus}Karte erstellen</button>` };
+  main.innerHTML = topbar('Karteikarten', 'Meine Karten', '', `<button class="btn pri" id="nk">${I.plus}Karte erstellen</button>`)
+  + `<div class="blk"><div class="toolbar">${searchBox('q', 'Karten durchsuchen', f.q)}${filterBtn(f)}<span class="grow"></span><span class="count">Gesamt: ${list.length}</span>${sortBtn(f.sort)}</div>${cardTable(list, opts)}</div>`;
+  const redraw = () => { vKarten(); bindTop(); };
+  bindSearch('q', f, 'q', redraw); bindSort(f, redraw);
+  $('#flt').onclick = () => filterSheet(f, base, redraw);
+  $('#nk').onclick = () => newCard();
+  bindCardTable(list, opts, redraw);
 }
-const sortSelect = v => `<label class="small mute" style="display:flex;align-items:center;gap:6px">Sortieren:<select id="srt">${[['updated', 'Letzte Änderung'], ['created', 'Erstellt'], ['due', 'Fälligkeit'], ['alpha', 'Alphabetisch']].map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
-function sortCards(list, by) {
-  const due = c => isNew(c) ? Infinity : Date.parse(c.srs.due);
-  if (by === 'created') list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-  else if (by === 'due') list.sort((a, b) => due(a) - due(b));
-  else if (by === 'alpha') list.sort((a, b) => titleOf(a).localeCompare(titleOf(b), 'de'));
-  else list.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-}
+document.addEventListener('click', e => { if (e.target.closest('[data-newcard]')) newCard(route().v === 'set' ? [route().id] : []); });
 
+const SSORTS = [['updated', 'Zuletzt bearbeitet'], ['alpha', 'Name'], ['created', 'Erstellt']];
 function vSets() {
-  const q = S.setsQ.toLowerCase(); const rows = q ? flatTree().map(x => x.s).filter(s => s.name.toLowerCase().includes(q)) : kids(null);
-  main.innerHTML = topbar('Karteikarten', 'Meine Sets', `${S.sets.size} Sets`, `<button class="btn pri" id="ns">${I.plus} Set erstellen</button>`)
-  + `<div class="toolbar"><input type="search" id="sq" placeholder="Sets durchsuchen" value="${esc(S.setsQ)}" style="width:260px"></div><div class="tbl">${setHead}${setRows(rows) || '<div class="empty">Keine Sets gefunden.</div>'}</div>`;
+  const st = S.setsF; const q = st.q.toLowerCase().trim();
+  let rows = flatTree().map(x => x.s).filter(s => !q || s.name.toLowerCase().includes(q));
+  if (st.sort === 'alpha') rows.sort((a, b) => a.name.localeCompare(b.name, 'de')); else if (st.sort === 'created') rows.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')); else rows.sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''));
+  main.innerHTML = topbar('Karteikarten', 'Meine Sets', '', `<button class="btn pri" id="ns">${I.plus}Set erstellen</button>`)
+  + `<div class="blk"><div class="toolbar">${searchBox('sq', 'Sets durchsuchen', st.q)}<span class="grow"></span><span class="count">Gesamt: ${rows.length}</span>${sortBtn(st.sort, SSORTS)}</div>
+  ${S.ssel.size ? `<div class="selbar" role="toolbar" aria-label="Auswahl"><b style="font-weight:500">${S.ssel.size} ausgewählt</b><span style="flex:1"></span><button class="btn" id="sbl">${I.play}Abfragen</button><button class="btn" id="sbd">${I.trash}Löschen</button><button class="iconbtn" id="sbn" aria-label="Auswahl aufheben" data-tip="Auswahl aufheben" style="color:inherit">${I.x}</button></div>` : ''}
+  <div class="tbl">${rows.length ? setHead(true) + rows.map(s => setRow(s, countsOf(cardsIn(s.id)), { ck: true })).join('') : `<div class="empty"><span class="ic lg">${I.stack}</span><h3>${S.sets.size ? 'Keine Sets gefunden' : 'Noch keine Sets'}</h3><p>${S.sets.size ? 'Passe die Suche an.' : 'Lege dein erstes Set an.'}</p></div>`}</div></div>`;
+  const redraw = () => { vSets(); bindTop(); };
   $('#ns').onclick = () => setDialog(null, null);
-  let tm; $('#sq').oninput = e => { S.setsQ = e.target.value; clearTimeout(tm); tm = setTimeout(() => { vSets(); const s = $('#sq'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); bindTop(); }, 200); };
-  bindSetRows();
+  bindSearch('sq', st, 'q', redraw); bindSort(st, redraw, SSORTS); bindSetRows();
+  main.querySelectorAll('[data-ssel]').forEach(cb => cb.onchange = () => { cb.checked ? S.ssel.add(cb.dataset.ssel) : S.ssel.delete(cb.dataset.ssel); redraw(); });
+  const sa = $('#sselall'); if (sa) { const n = rows.filter(s => S.ssel.has(s.id)).length; sa.checked = n && n === rows.length; sa.indeterminate = n > 0 && n < rows.length; sa.onchange = () => { const on = !rows.every(s => S.ssel.has(s.id)); rows.forEach(s => on ? S.ssel.add(s.id) : S.ssel.delete(s.id)); redraw(); }; }
+  if ($('#sbn')) { $('#sbn').onclick = () => { S.ssel.clear(); redraw(); }; $('#sbl').onclick = () => startReview({ scope: [...S.ssel], mode: 'ask', label: 'Auswahl' }); $('#sbd').onclick = () => deleteSets([...S.ssel]); }
 }
 
 function vSet(id) {
-  const s = S.sets.get(id); const subs = kids(id); const allC = countsOf(cardsIn(id)); const f = S.sf.id === id ? S.sf : (S.sf = { id, q: '', page: 0, sort: 'updated' });
-  let own = cardsIn(id, false); const ownN = own.length;
-  if (f.q) { const q = f.q.toLowerCase(); own = own.filter(c => textOf(c).includes(q)); }
-  sortCards(own, f.sort);
-  const crumbs = `<a href="#sets">Meine Sets</a>${ancestors(id).map(a => ` › <a href="#set-${esc(a.id)}">${esc(a.name)}</a>`).join('')} › <b style="color:var(--ink)">${esc(s.name)}</b>`;
-  const opts = { state: f, setId: id, empty: subs.length ? 'Direkt in diesem Set liegen keine Karten. Die Karten liegen in den Untersets oben.' : 'Noch keine Karten in diesem Set.' };
-  main.innerHTML = topbar('', esc(s.name), `${plural(allC.all, 'Karte', 'Karten')}, davon ${ownN} direkt`, `<button class="iconbtn star ${isFav(id) ? 'on' : ''}" id="fv" aria-label="Favorit">${isFav(id) ? I.starOn : I.star}</button><button class="iconbtn" id="mn" aria-label="Weitere Aktionen">${I.dots}</button><button class="btn" id="nk">${I.plus} Karte erstellen</button><button class="btn pri" id="ln" ${allC.all ? '' : 'disabled'}>${I.play} Set abfragen</button>`, crumbs)
-  + `<div class="stats"><div class="stat"><span>${I.repeat.replace('<svg', '<svg width="14" height="14"')} Wiederholungen insgesamt</span><b>${allC.reps}</b></div><div class="stat"><span>${I.clock} Fällige Karten</span><b>${allC.due}</b></div><div class="stat"><span>${I.cards.replace('<svg', '<svg width="14" height="14"')} Noch nicht gelernt</span><b>${allC.nw}</b></div></div>
-  <div class="shd"><h2>Untersets</h2><button class="btn sm" id="nu">${I.folder} Unterset erstellen</button></div>
-  ${subs.length ? `<div class="tbl">${setHead}${setRows(subs)}</div>` : '<p class="small mute" style="margin:0 0 26px">Keine Untersets.</p>'}
-  <div class="shd"><h2>Karten</h2></div>
-  <div class="toolbar"><input type="search" id="q" placeholder="Karten durchsuchen" value="${esc(f.q)}" style="width:240px"><span class="grow"></span><span class="small mute">Gesamt: ${own.length}</span>${sortSelect(f.sort)}</div>${cardTable(own, opts)}`;
+  const s = S.sets.get(id); const subs = kids(id); const allC = countsOf(cardsIn(id)); if (S.sf.id !== id) S.sf = { id, q: '', page: 0, sort: 'updated' }; const f = S.sf;
+  const base = cardsIn(id, false); const own = applyFilter(base, f); sortCards(own, f.sort);
+  const crumbs = `<a href="#sets">Meine Sets</a>${ancestors(id).map(a => `${crumbSep}<a href="#set-${esc(a.id)}">${esc(a.name)}</a>`).join('')}${crumbSep}<b>${esc(s.name)}</b>`;
+  const opts = { state: f, setId: id, emptyTitle: base.length ? 'Keine Karten gefunden' : 'Noch keine Karten im Set', empty: base.length ? 'Passe die Suche oder die Filter an.' : subs.length ? 'Die Karten liegen in den Untersets oben. Du kannst hier aber auch direkt Karten anlegen.' : 'Erstelle die erste Karte für dieses Set.', emptyBtn: base.length ? '' : `<button class="btn pri" data-newcard>${I.plus}Karte erstellen</button>` };
+  main.innerHTML = topbar('', esc(s.name), `${plural(allC.all, 'Karte', 'Karten')}, davon ${base.length} direkt`, `<button class="iconbtn star ${isFav(id) ? 'on' : ''}" id="fv" aria-label="${isFav(id) ? 'Aus Favoriten entfernen' : 'Zu Favoriten'}" data-tip="${isFav(id) ? 'Aus Favoriten entfernen' : 'Zu Favoriten'}">${I.star}</button><button class="iconbtn" id="mn" aria-label="Weitere Aktionen">${I.dots}</button><button class="btn" id="nk">${I.plus}Karte erstellen</button><button class="btn pri" id="ln" ${allC.all ? '' : 'disabled'}>${I.play}Set abfragen</button>`, crumbs)
+  + statsHTML(allC)
+  + `<div class="blk"><div class="shd"><h2>Untersets</h2><button class="btn sm" id="nu">${I.folderPlus}Unterset erstellen</button></div>
+  ${subs.length ? `<div class="tbl">${setHead()}${subs.map(x => setRow(x, countsOf(cardsIn(x.id)))).join('')}</div>` : `<div class="tbl"><div class="empty" style="padding:24px 16px"><p>Keine Untersets.</p></div></div>`}</div>
+  <div class="blk"><h2>Karten</h2><div class="toolbar">${searchBox('q', 'Karten durchsuchen', f.q)}${filterBtn(f)}<span class="grow"></span><span class="count">Gesamt: ${own.length}</span>${sortBtn(f.sort)}</div>${cardTable(own, opts)}</div>`;
+  const redraw = () => { vSet(id); bindTop(); };
   $('#fv').onclick = () => toggleFav(id);
   $('#mn').onclick = e => setMenu(id, e.currentTarget);
-  $('#nk').onclick = () => editor(null, [id]);
+  $('#nk').onclick = () => newCard([id]);
   $('#ln').onclick = () => learnDialog(id);
   $('#nu').onclick = () => setDialog(null, id);
-  let tm; $('#q').oninput = e => { f.q = e.target.value; f.page = 0; clearTimeout(tm); tm = setTimeout(() => { vSet(id); const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); bindTop(); }, 250); };
-  $('#srt').onchange = e => { f.sort = e.target.value; vSet(id); bindTop(); };
-  bindSetRows(); bindCardTable(own, opts, () => { vSet(id); bindTop(); });
+  $('#flt').onclick = () => filterSheet(f, base, redraw);
+  bindSearch('q', f, 'q', redraw); bindSort(f, redraw);
+  bindSetRows(); bindCardTable(own, opts, redraw);
 }
 
 function vTrash() {
   const list = [...S.cards.values()].filter(c => c.deletedAt).sort((a, b) => (b.deletedAt || '').localeCompare(a.deletedAt || ''));
-  main.innerHTML = topbar('Karteikarten', 'Papierkorb', `${plural(list.length, 'Karte', 'Karten')}`, list.length ? '<button class="btn" id="emp">Papierkorb leeren</button>' : '')
-  + `<div class="tbl"><div class="th g-trash"><span>Karte</span><span>Gelöscht am</span><span></span></div>${list.map(c => `<div class="tw g-trash"><div class="ctitle" data-view="${esc(c.id)}"><span class="ic ${c.content?.type}">${TYPE_IC[c.content?.type || 'standard']}</span><span class="t">${esc(titleOf(c))}</span></div><span class="small mute">${new Date(c.deletedAt).toLocaleDateString('de-DE')}</span><div class="acts"><button class="btn sm" data-rs="${esc(c.id)}">Wiederherstellen</button><button class="btn sm" data-df="${esc(c.id)}">Endgültig löschen</button></div></div>`).join('') || '<div class="empty">Der Papierkorb ist leer.</div>'}</div>`;
+  main.innerHTML = topbar('Karteikarten', 'Papierkorb', list.length ? `${plural(list.length, 'Karte', 'Karten')} im Papierkorb.` : '', list.length ? `<button class="btn" id="emp">${I.trash}Papierkorb leeren</button>` : '')
+  + `<div class="tbl">${list.length ? `<div class="th g-trash"><span>Karte</span><span class="hide">Gelöscht am</span><span></span></div>` : ''}${list.map(c => `<div class="tw g-trash"><div class="ctitle" data-view="${esc(c.id)}"><span class="ic">${TYPE_IC[c.content?.type || 'standard']}</span><div class="tx"><span class="t">${esc(titleOf(c))}</span></div></div><span class="small muted hide">${new Date(c.deletedAt).toLocaleDateString('de-DE')}</span><div class="acts" style="position:relative;z-index:1"><button class="btn sm" data-rs="${esc(c.id)}">${I.restore}Wiederherstellen</button><button class="iconbtn" data-df="${esc(c.id)}" aria-label="Endgültig löschen" data-tip="Endgültig löschen">${I.trash}</button></div></div>`).join('') || `<div class="empty"><span class="ic lg">${I.trash}</span><h3>Der Papierkorb ist leer</h3><p>Gelöschte Karten landen hier und können wiederhergestellt werden.</p></div>`}</div>`;
   main.querySelectorAll('[data-view]').forEach(el => el.onclick = () => viewCard(el.dataset.view));
   main.querySelectorAll('[data-rs]').forEach(b => b.onclick = async () => { const c = S.cards.get(b.dataset.rs); delete c.deletedAt; await saveCard(c); toast('Wiederhergestellt'); render(); });
-  main.querySelectorAll('[data-df]').forEach(b => b.onclick = async () => { if (await ask('Endgültig löschen?', 'Die Karte wird unwiderruflich gelöscht.', 'Löschen', true)) { await delCardForever(b.dataset.df); render(); } });
+  main.querySelectorAll('[data-df]').forEach(b => b.onclick = async () => { if (await ask('Endgültig löschen?', 'Die Karte wird unwiderruflich gelöscht.', 'Löschen', true)) { await delCardForever(b.dataset.df); toast('Endgültig gelöscht'); render(); } });
   if ($('#emp')) $('#emp').onclick = async () => { if (!await ask('Papierkorb leeren?', `${plural(list.length, 'Karte wird', 'Karten werden')} unwiderruflich gelöscht.`, 'Leeren', true)) return; for (const c of list) await delCardForever(c.id); toast('Papierkorb geleert'); render(); };
 }
 
@@ -436,18 +611,19 @@ function vSettings() {
   const all = live(); const ty = { standard: 0, schema: 0, problem: 0 }; all.forEach(c => { ty[c.content?.type] = (ty[c.content?.type] || 0) + 1; });
   const th = getTheme();
   main.innerHTML = topbar('Karteikarten', 'Einstellungen', '')
-  + `<div class="stat" style="margin-bottom:16px"><h3>Darstellung</h3><div class="seg" role="radiogroup" aria-label="Darstellung">${[['light', 'Hell'], ['dark', 'Dunkel'], ['system', 'System']].map(([k, l]) => `<button data-th="${k}" class="${th === k ? 'on' : ''}" role="radio" aria-checked="${th === k}">${l}</button>`).join('')}</div><p class="small mute" style="margin:8px 0 0">„System“ richtet sich nach der Einstellung deines Laptops.</p></div>
-  <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"><div class="stat"><h3>Lernen</h3>
-    <div class="field"><label for="npd">Neue Karten pro Tag</label><input type="number" id="npd" min="0" step="5" value="${S.settings.newPerDay || 0}" style="max-width:160px;border-radius:10px"><span class="small mute">0 = keine Begrenzung</span></div>
-    <div class="field" style="margin-top:12px"><label for="ret">Gewünschte Behaltensquote</label><select id="ret" style="max-width:220px">${[0.8, 0.85, 0.9, 0.93, 0.95].map(v => `<option value="${v}" ${Math.abs((S.settings.retention || 0.9) - v) < 1e-6 ? 'selected' : ''}>${Math.round(v * 100)} %${v === 0.9 ? ' (empfohlen)' : ''}</option>`).join('')}</select><span class="small mute">Höher heißt: kürzere Abstände, mehr Wiederholungen.</span></div>
-    <button class="btn pri" id="sv" style="margin-top:14px">Speichern</button></div>
-  <div class="stat"><h3>Bestand</h3><p style="margin:0">${all.length} Karten in ${S.sets.size} Sets</p><p class="small mute">${ty.standard} Standard, ${ty.schema} Schema, ${ty.problem} Problem</p>
-    <h3 style="margin-top:14px">Import aus Constellatio</h3><p class="small mute">Wähle die Datei <span style="font-weight:700">karten.json</span> und die Bilder aus dem Ordner „bilder“ (Vault › Projekte › Lern-App › Import). Vorhandenes wird übersprungen.</p><div id="imp"><input type="file" id="imf" multiple accept=".json,image/*"></div></div>
-  <div class="stat"><h3>Karten von Claude</h3><p class="small" style="margin:0">Claude kann direkt in diese Kartei schreiben. Sag im Chat zum Beispiel: „Erstell mir 10 Karten zu § 823 BGB im Set Deliktsrecht.“ Danach die Seite neu laden.</p><button class="btn sm" id="lo" style="margin-top:10px">Abmelden</button></div></div>`;
+  + `<div class="setgrid">
+    <div class="stat"><h3>Darstellung</h3><div class="seg" role="radiogroup" aria-label="Darstellung">${[['light', 'Hell'], ['dark', 'Dunkel'], ['system', 'System']].map(([k, l]) => `<button data-th="${k}" class="${th === k ? 'on' : ''}" role="radio" aria-checked="${th === k}">${l}</button>`).join('')}</div><p class="small muted">„System“ richtet sich nach der Einstellung deines Laptops.</p></div>
+    <div class="stat"><h3>Lernen</h3>
+      <div class="field"><label for="npd">Neue Karten pro Tag</label><input type="number" id="npd" min="0" step="5" value="${S.settings.newPerDay || 0}" style="max-width:160px"><span class="help">0 heißt: keine Begrenzung.</span></div>
+      <div class="field"><label for="ret">Gewünschte Behaltensquote</label><select id="ret" style="max-width:240px">${[0.8, 0.85, 0.9, 0.93, 0.95].map(v => `<option value="${v}" ${Math.abs((S.settings.retention || 0.9) - v) < 1e-6 ? 'selected' : ''}>${Math.round(v * 100)} %${v === 0.9 ? ' (empfohlen)' : ''}</option>`).join('')}</select><span class="help">Höher heißt: kürzere Abstände, mehr Wiederholungen.</span></div>
+      <button class="btn pri" id="sv" style="align-self:flex-start">Speichern</button></div>
+    <div class="stat"><h3>Bestand</h3><p class="small">${all.length} Karten in ${S.sets.size} Sets</p><p class="small muted" style="margin-top:-12px">${ty.standard} Standard, ${ty.schema} Schema, ${ty.problem} Problem</p>
+      <h3>Import aus Constellatio</h3><p class="small muted">Wähle die Datei karten.json und die Bilder aus dem Ordner „bilder“ (Vault › Projekte › Lern-App › Import). Vorhandenes wird übersprungen.</p><div id="imp"><label class="btn sm" style="cursor:pointer">${I.upload}Dateien auswählen<input type="file" id="imf" multiple accept=".json,image/*" style="display:none"></label></div></div>
+    <div class="stat"><h3>Karten von Claude</h3><p class="small">Claude kann direkt in diese Kartei schreiben. Sag im Chat zum Beispiel: „Erstell mir 10 Karten zu § 823 BGB im Set Deliktsrecht.“ Danach die Seite neu laden.</p><button class="btn sm" id="lo" style="align-self:flex-start">${I.logout}Abmelden</button></div></div>`;
   $('#sv').onclick = async () => { S.settings.newPerDay = Math.max(0, parseInt($('#npd').value, 10) || 0); S.settings.retention = parseFloat($('#ret').value) || 0.9; await saveSettings(); toast('Gespeichert'); drawSide(); };
   $('#lo').onclick = async () => { await S.db.auth.signOut(); location.reload(); };
   $('#imf').onchange = e => runImport($('#imp'), e.target.files);
-  main.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { setTheme(b.dataset.th); vSettings(); bindTop(); });
+  main.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { setTheme(b.dataset.th); main.querySelectorAll('[data-th]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); });
 }
 function getTheme() { try { return localStorage.getItem('pheTheme') || 'light'; } catch (e) { return S.theme || 'light'; } }
 function applyTheme(t) { const r = document.documentElement; r.classList.toggle('t-light', t === 'light'); r.classList.toggle('t-dark', t === 'dark'); }
@@ -457,63 +633,97 @@ applyTheme(getTheme());
 /* ================= Set-Dialoge ================= */
 function setMenu(id, anchor) {
   popMenu(anchor, [
-    { label: 'Set abfragen', act: () => learnDialog(id) }, { label: 'Karte erstellen', act: () => editor(null, [id]) }, { label: 'Unterset erstellen', act: () => setDialog(null, id) },
-    { label: 'Umbenennen oder verschieben', act: () => setDialog(id, S.sets.get(id).parentId) }, { label: isFav(id) ? 'Aus Favoriten entfernen' : 'Zu Favoriten', act: () => toggleFav(id) },
-    { label: 'Set löschen', danger: true, act: () => deleteSet(id) }]);
+    { label: 'Set abfragen', icon: I.play, act: () => learnDialog(id) }, { label: 'Karte erstellen', icon: I.plus, act: () => newCard([id]) }, { label: 'Unterset erstellen', icon: I.folderPlus, act: () => setDialog(null, id) },
+    { label: 'Bearbeiten', icon: I.pen, act: () => setDialog(id, S.sets.get(id).parentId) }, { label: isFav(id) ? 'Aus Favoriten entfernen' : 'Zu Favoriten', icon: I.star, act: () => toggleFav(id) },
+    { sep: 1 }, { label: 'Löschen', icon: I.trash, danger: true, act: () => deleteSets([id]) }]);
 }
-function setDialog(id, parentId) {
+function setDialog(id, parentId, onDone) {
   const s = id ? S.sets.get(id) : null; const banned = new Set(id ? desc(id) : []);
-  const opts = flatTree().filter(x => !banned.has(x.s.id)).map(x => `<option value="${esc(x.s.id)}" ${x.s.id === parentId ? 'selected' : ''}>${'  '.repeat(x.depth)}${esc(x.s.name)}</option>`).join('');
-  modal(`${mhead(s ? 'Set bearbeiten' : parentId ? 'Unterset erstellen' : 'Set erstellen')}<div class="bb"><div class="field"><label for="sn2">Name</label><input type="text" id="sn2" value="${esc(s ? s.name : '')}"></div>
-  <div class="field" style="margin-top:12px"><label for="sp">Liegt in</label><select id="sp"><option value="">(oberste Ebene)</option>${opts}</select></div></div>
-  <div class="bf"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="ok">${s ? 'Speichern' : 'Erstellen'}</button></div>`, (r, close) => {
-    const inp = r.querySelector('#sn2'); inp.focus();
+  const opts = flatTree().filter(x => !banned.has(x.s.id)).map(x => `<option value="${esc(x.s.id)}" ${x.s.id === parentId ? 'selected' : ''}>${' '.repeat(x.depth)}${esc(x.s.name)}</option>`).join('');
+  modal(`${mhead(s ? 'Set bearbeiten' : parentId ? 'Unterset erstellen' : 'Set erstellen', s ? 'Ändere den Namen oder verschiebe das Set.' : 'Sets bündeln deine Karten. Untersets liegen in einem anderen Set.')}<div class="bb"><div class="form" style="gap:24px"><div class="field"><label for="sn2">Name *</label><input type="text" id="sn2" value="${esc(s ? s.name : '')}" placeholder="z. B. Sachenrecht"></div>
+  <div class="field"><label for="sp">Liegt in</label><select id="sp"><option value="">Oberste Ebene</option>${opts}</select></div></div></div>
+  <div class="bf"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="ok" ${s ? '' : 'disabled'}>${s ? 'Speichern' : 'Erstellen'}</button></div>`, (r, close) => {
+    const inp = r.querySelector('#sn2'); setTimeout(() => inp.focus()); const okb = r.querySelector('#ok');
+    inp.oninput = () => { okb.disabled = !inp.value.trim(); };
     const ok = async () => { const name = inp.value.trim(); if (!name) return inp.focus(); const pid = r.querySelector('#sp').value || null; const sib = kids(pid).filter(x => x.id !== id); const pos = sib.length ? Math.max(...sib.map(x => x.position || 0)) + 1 : 0;
       const obj = s ? { ...s, name, parentId: pid, position: s.parentId === pid ? s.position : pos } : { id: uid(), name, description: '', parentId: pid, position: pos, createdAt: new Date().toISOString() };
-      close(); if (pid) S.open.add(pid); await saveSet(obj); toast(s ? 'Gespeichert' : 'Set erstellt'); render(); };
-    r.querySelector('#ok').onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
+      close(); if (pid) S.open.add(pid); await saveSet(obj); toast(s ? 'Set gespeichert' : 'Set erstellt'); if (onDone) { onDone(obj); drawSide(); } else render(); };
+    okb.onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
   });
 }
-async function deleteSet(id) {
-  const ids = desc(id); const affected = live().filter(c => (c.setIds || []).some(x => ids.includes(x)));
-  if (!await ask('Set löschen?', `„${S.sets.get(id).name}“${ids.length > 1 ? ` und ${plural(ids.length - 1, 'Unterset', 'Untersets')}` : ''} werden gelöscht. Die ${affected.length} Karten darin bleiben erhalten; Karten ohne anderes Set kommen nach „Ohne Set“.`, 'Löschen', true)) return;
+async function deleteSets(list) {
+  const ids = [...new Set(list.flatMap(desc))]; const affected = live().filter(c => (c.setIds || []).some(x => ids.includes(x)));
+  const name = list.length === 1 ? `„${S.sets.get(list[0]).name}“` : plural(list.length, 'Set', 'Sets');
+  if (!await ask(list.length === 1 ? 'Set löschen?' : 'Sets löschen?', `${name}${ids.length > list.length ? ` und ${plural(ids.length - list.length, 'Unterset', 'Untersets')}` : ''} werden gelöscht. Die ${affected.length} Karten darin bleiben erhalten; Karten ohne anderes Set kommen nach „Ohne Set“.`, 'Löschen', true)) return;
   for (const c of affected) { const left = (c.setIds || []).filter(x => !ids.includes(x)); c.setIds = left.length ? left : [await ensureOhneSet()]; await saveCard(c); }
   for (const x of [...ids].reverse()) await delSet(x);
-  S.settings.favorites = (S.settings.favorites || []).filter(f => !ids.includes(f)); await saveSettings();
-  toast('Set gelöscht'); if (route().id && ids.includes(route().id)) go('sets'); else render();
+  S.settings.favorites = (S.settings.favorites || []).filter(f => !ids.includes(f)); await saveSettings(); S.ssel.clear();
+  toast(list.length === 1 ? 'Set gelöscht' : 'Sets gelöscht'); if (route().id && ids.includes(route().id)) go('sets'); else render();
 }
 function learnDialog(id) { startReview({ scope: [id], mode: 'ask', label: S.sets.get(id)?.name }); }
 
 /* ================= Karte ansehen ================= */
 function viewCard(id) {
   const c = S.cards.get(id); const t = c.content?.type || 'standard';
-  modal(`${mhead(`<span class="tag">${TYPE_LBL[t]}</span>`)}<div class="bb"><div class="card" style="border:0;padding:0;min-height:0">${frontHTML(c)}<hr>${backHTML(c)}</div>
-    <p class="small mute" style="margin-top:18px">${(c.setIds || []).filter(x => S.sets.has(x)).map(x => esc(pathOf(x))).join('<br>')}${(c.tags || []).length ? '<br>Tags: ' + esc(c.tags.join(', ')) : ''}<br>${isNew(c) ? 'Noch nicht gelernt' : `${c.srs.reps} Wiederholungen, nächste Abfrage ${new Date(c.srs.due).toLocaleDateString('de-DE')}`}</p></div>
-    <div class="bf">${c.deletedAt ? '' : '<button class="btn" id="vd">In den Papierkorb</button><span class="grow"></span>'}<button class="btn" data-close>Schließen</button>${c.deletedAt ? '' : `<button class="btn pri" id="ve">${I.pen} Bearbeiten</button>`}</div>`, (r, close) => {
+  const sets = (c.setIds || []).filter(x => S.sets.has(x));
+  modal(`${mhead(esc(TYPE_LBL[t]) + '-Karte', `${sets.map(x => esc(pathOf(x))).join(' · ') || 'Ohne Set'}${(c.tags || []).length ? ' · Tags: ' + esc(c.tags.join(', ')) : ''}`)}
+    <div class="bb"><div class="front" style="padding:8px 0 24px">${frontHTML(c)}</div><div style="border-top:1px solid var(--subtle);padding-top:24px">${backHTML(c)}</div>
+    <p class="small muted" style="margin-top:24px">${isNew(c) ? 'Noch nicht gelernt.' : `${plural(c.srs.reps, 'Wiederholung', 'Wiederholungen')}, nächste Abfrage am ${new Date(c.srs.due).toLocaleDateString('de-DE')}.`}</p></div>
+    <div class="bf">${c.deletedAt ? '' : `<button class="btn outline" id="vd">${I.trash}Löschen</button><span class="grow"></span>`}<button class="btn" data-close>Schließen</button>${c.deletedAt ? '' : `<button class="btn pri" id="ve">${I.pen}Bearbeiten</button>`}</div>`, (r, close) => {
     const ve = r.querySelector('#ve'); if (ve) ve.onclick = () => { close(); editor(id); };
     const vd = r.querySelector('#vd'); if (vd) vd.onclick = async () => { close(); c.deletedAt = new Date().toISOString(); await saveCard(c); toast('In den Papierkorb gelegt'); rerender(); };
-  }, true);
+  }, 'wide');
+}
+function cardInfo(id) {
+  const c = S.cards.get(id); const sets = (c.setIds || []).filter(x => S.sets.has(x)); const o = c.srs || {};
+  const row = (k, v) => `<div style="display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--subtle)"><span class="muted">${k}</span><span style="text-align:right">${v}</span></div>`;
+  modal(`${mhead('Details zur Karte')}<div class="bb" style="font-size:14px;line-height:20px">${row('Typ', TYPE_LBL[c.content?.type || 'standard'])}${row('Sets', sets.map(x => esc(pathOf(x))).join('<br>') || 'Ohne Set')}${row('Tags', esc((c.tags || []).join(', ')) || '–')}${row('Status', isNew(c) ? 'Neu' : isDue(c) ? 'Fällig' : 'Gelernt')}${row('Wiederholungen', o.reps || 0)}${row('Vergessen', o.lapses || 0)}${row('Nächste Abfrage', isNew(c) ? '–' : new Date(o.due).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }))}${row('Erstellt', c.createdAt ? new Date(c.createdAt).toLocaleDateString('de-DE') : '–')}</div><div class="bf"><button class="btn" data-close>Schließen</button></div>`);
 }
 
-/* ================= Editor (Dialog) ================= */
-const COLORS = [['Schwarz', ''], ['Rot', '#c0392b'], ['Blau', '#2e6db4'], ['Grün', '#2f8a4f'], ['Orange', '#d9822b']];
-function rich(id, html, mini = false) {
-  return `<div class="rt ${mini ? 'mini' : ''}"><div class="tb" role="toolbar"><button type="button" data-cmd="bold" title="Fett"><b>F</b></button><button type="button" data-cmd="italic" title="Kursiv"><i>K</i></button><button type="button" data-cmd="underline" title="Unterstrichen"><u>U</u></button><button type="button" data-cmd="strikeThrough" title="Durchgestrichen"><s>S</s></button>
-    ${COLORS.map(([n, c]) => `<button type="button" class="dot" data-color="${c}" title="${n}" style="background:${c || 'var(--ink)'}"></button>`).join('')}
-    ${mini ? '' : `<button type="button" data-block="h1" title="Überschrift 1">H1</button><button type="button" data-block="h2" title="Überschrift 2">H2</button><button type="button" data-block="h3" title="Überschrift 3">H3</button><button type="button" data-block="p" title="Normaler Text">¶</button><button type="button" data-cmd="insertUnorderedList" title="Aufzählung">•</button><button type="button" data-cmd="justifyLeft" title="Linksbündig">⇤</button><button type="button" data-cmd="justifyCenter" title="Zentriert">≡</button>`}</div><div contenteditable="true" class="rich" id="${id}">${clean(html)}</div></div>`;
+/* ================= Karte erstellen: Auswahl wie bei Constellatio ================= */
+function newCard(presetSets = []) {
+  modal(`${mhead('Karteikarten erstellen', 'Wähle aus, wie du deine Karteikarten erstellen möchtest')}<div class="bb"><div class="items" role="list">
+    <button class="item" data-c="m" role="listitem"><span class="ic lg">${I.plus}</span><span><b>Manuell erstellen</b><small>Erstelle deine Karteikarten von Grund auf selbst</small></span></button>
+    <button class="item" data-c="ai" role="listitem"><span class="ic lg">${I.sparkles}</span><span><b>Von Claude erstellen lassen</b><small>Claude schreibt die Karten direkt in deine Kartei</small></span></button></div></div>`, (r, close) => {
+    r.querySelector('[data-c=m]').onclick = () => { close(); setTimeout(() => editor(null, presetSets), 160); };
+    r.querySelector('[data-c=ai]').onclick = () => { close(); setTimeout(() => modal(`${mhead('Karten von Claude', 'So bekommst du neue Karten von Claude')}<div class="bb"><div class="items">
+      <div class="item"><span class="ic lg">1</span><span><b>Im Chat beschreiben</b><small>Zum Beispiel: „Erstell mir 10 Karten zu § 823 BGB im Set Deliktsrecht, als Schema und Problemkarten.“</small></span></div>
+      <div class="item"><span class="ic lg">2</span><span><b>Claude schreibt sie in deine Kartei</b><small>Die Karten landen im gewünschten Set, mit Gliederung A. → I. → 1. → a) bei Schemata.</small></span></div>
+      <div class="item"><span class="ic lg">3</span><span><b>Seite neu laden</b><small>Danach siehst du die Karten hier und kannst sie wie gewohnt abfragen.</small></span></div></div></div><div class="bf"><button class="btn pri" data-close>Verstanden</button></div>`), 160); };
+  });
+}
+
+/* ================= Editor (Dialog wie Constellatio) ================= */
+const COLORS = [['Schwarz', ''], ['Rot', '#ca2f28'], ['Türkis', '#018398'], ['Grün', '#008c3a'], ['Orange', '#d86421']];
+function rich(id, html, mini = false, ph = 'Beginne hier zu schreiben …') {
+  const b = (cmd, icon, tip, extra = '') => `<button type="button" ${cmd} aria-label="${tip}" data-tip="${tip}" ${extra}>${icon}</button>`;
+  return `<div class="rt ${mini ? 'mini' : ''}"><div class="tb" role="toolbar" aria-label="Formatierung">
+    ${COLORS.map(([n, c]) => `<button type="button" class="dot" data-color="${c}" aria-label="${n}" data-tip="${n}"><i style="background:${c || 'var(--fg)'}"></i></button>`).join('')}${b('data-hl="1"', I.hilite, 'Markieren')}<span class="sep"></span>
+    ${b('data-cmd="bold"', I.bold, 'Fett')}${b('data-cmd="italic"', I.italic, 'Kursiv')}${b('data-cmd="underline"', I.underline, 'Unterstrichen')}${b('data-cmd="strikeThrough"', I.strike, 'Durchgestrichen')}
+    ${mini ? '' : `<span class="sep"></span>${b('data-block="h1"', I.h1, 'Überschrift 1')}${b('data-block="h2"', I.h2, 'Überschrift 2')}${b('data-block="h3"', I.h3, 'Überschrift 3')}<span class="sep"></span>${b('data-cmd="justifyLeft"', I.alignL, 'Linksbündig')}${b('data-cmd="justifyCenter"', I.alignC, 'Zentriert')}<span class="sep"></span>${b('data-cmd="insertUnorderedList"', I.ul, 'Aufzählung')}${b('data-cmd="insertOrderedList"', I.ol, 'Nummerierung')}`}
+    <span class="sep"></span>${b('data-cmd="removeFormat"', I.clear, 'Formatierung entfernen')}</div><div contenteditable="true" class="rich" id="${id}" data-ph="${esc(ph)}" role="textbox" aria-multiline="true">${clean(html)}</div></div>`;
 }
 function bindRich(root) {
-  root.querySelectorAll('.tb button').forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => { const ed = b.closest('.rt').querySelector('[contenteditable]'); ed.focus(); if (b.dataset.cmd) document.execCommand(b.dataset.cmd); else if (b.dataset.block) document.execCommand('formatBlock', false, b.dataset.block); else if (b.dataset.color !== undefined) { if (b.dataset.color) document.execCommand('foreColor', false, b.dataset.color); else document.execCommand('removeFormat'); } }; });
+  root.querySelectorAll('[contenteditable]').forEach(ed => { const fix = () => { if (!strip(ed.innerHTML) && !ed.querySelector('img')) ed.innerHTML = ''; }; ed.addEventListener('blur', fix); fix(); });
+  root.querySelectorAll('.tb button').forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => {
+    const ed = b.closest('.rt').querySelector('[contenteditable]'); ed.focus();
+    if (b.dataset.cmd) document.execCommand(b.dataset.cmd); else if (b.dataset.block) document.execCommand('formatBlock', false, b.dataset.block);
+    else if (b.dataset.hl) document.execCommand('hiliteColor', false, '#ffe4cf');
+    else if (b.dataset.color !== undefined) { if (b.dataset.color) document.execCommand('foreColor', false, b.dataset.color); else document.execCommand('removeFormat'); }
+    ed.dispatchEvent(new Event('input', { bubbles: true }));
+  }; });
 }
 const htmlOf = el => { if (!el) return ''; const h = clean(el.innerHTML).trim(); return strip(h) ? h : ''; };
 function blank(type) { if (type === 'schema') return { type, title: '', steps: [{ title: '', notes: [], subSteps: [] }] }; if (type === 'problem') return { type, problem: '', opinions: [{ title: 'e. A.', content: '', highlight: false }, { title: 'a. A.', content: '', highlight: false }], case: '', solution: '' }; return { type: 'standard', question: '', answer: '' }; }
 function editor(id, presetSets = []) {
   const orig = id ? S.cards.get(id) : null;
-  const st = { type: orig?.content?.type || S.lastType || 'standard', sets: new Set(orig ? orig.setIds || [] : presetSets), tags: [...(orig?.tags || [])], setQ: '' };
-  st.content = orig ? plain(orig.content) : blank(st.type); const stash = {};
-  modal(`${mhead(orig ? 'Karteikarte bearbeiten' : 'Neue Karteikarte erstellen')}<div class="bb" id="edb"></div>
-    <div class="bf">${orig ? '<button class="btn" id="dl">In den Papierkorb</button><span class="grow"></span>' : ''}<button class="btn" data-close>Abbrechen</button>${orig ? '' : '<button class="btn" id="sn">Erstellen</button>'}<button class="btn pri" id="sv">${orig ? 'Speichern' : 'Erstellen und schließen'}</button></div>`, (root, close) => {
+  const st = { type: orig?.content?.type || S.lastType || 'standard', sets: new Set(orig ? (orig.setIds || []).filter(x => S.sets.has(x)) : presetSets), tags: new Set(orig?.tags || []) };
+  st.content = orig ? plain(orig.content) : blank(st.type); const stash = {}; let dirty = false;
+  modal(`<button class="iconbtn fs" id="fsb" aria-label="Vollbild" data-tip="Vollbild">${I.max}</button>${mhead(orig ? 'Karteikarte bearbeiten' : 'Neue Karteikarte erstellen', orig ? 'Änderungen werden erst mit „Speichern“ übernommen.' : '„Erstellen“ speichert die Karte und leert das Formular für die nächste. „Erstellen und schließen“ speichert und schließt.')}<div class="bb" id="edb"></div>
+    <div class="bf">${orig ? `<button class="btn outline" id="dl">${I.trash}Löschen</button><span class="grow"></span>` : ''}<button class="btn" data-close>Abbrechen</button>${orig ? '' : '<button class="btn" id="sn" disabled>Erstellen</button>'}<button class="btn pri" id="sv" ${orig ? '' : 'disabled'}>${orig ? 'Speichern' : 'Erstellen und schließen'}</button></div>`, (root, close) => {
     const B = root.querySelector('#edb'); const q = s => root.querySelector(s);
+    root._guard = c => { if (!dirty) return c(); ask('Änderungen verwerfen?', 'Deine ungespeicherten Änderungen an der Karteikarte gehen verloren.', 'Verwerfen', true, 'Weiter bearbeiten').then(y => { if (y) c(); }); };
+    q('#fsb').onclick = () => { const f = root.classList.toggle('full'); q('#fsb').innerHTML = f ? I.min : I.max; q('#fsb').dataset.tip = f ? 'Vollbild beenden' : 'Vollbild'; q('#fsb').setAttribute('aria-label', q('#fsb').dataset.tip); };
     const stepAt = p => { let arr = st.content.steps, s; for (const i of p.split('.').map(Number)) { s = arr[i]; arr = s.subSteps = s.subSteps || []; } return s; };
     const listAt = p => { if (p === '') return st.content.steps; let arr = st.content.steps; for (const i of p.split('.').map(Number)) arr = arr[i].subSteps = arr[i].subSteps || []; return arr; };
     const collect = () => {
@@ -522,21 +732,23 @@ function editor(id, presetSets = []) {
       if (st.type === 'problem') { c.problem = q('#ep').value.trim(); c.case = htmlOf(q('#ec')); c.solution = htmlOf(q('#es')); B.querySelectorAll('[data-op]').forEach(el => { const o = c.opinions[+el.dataset.op]; o.title = el.querySelector('input[type=text]').value; o.content = htmlOf(el.querySelector('[contenteditable]')); o.highlight = el.querySelector('input[type=checkbox]').checked; }); }
       if (st.type === 'schema') { c.title = q('#et').value.trim(); B.querySelectorAll('[data-path]').forEach(el => { const s = stepAt(el.dataset.path); s.title = el.querySelector(':scope > .hd input').value; s.notes = [...el.querySelectorAll(':scope > .nt [contenteditable]')].map(htmlOf); }); }
     };
-    const drawSets = () => { const qq = st.setQ.toLowerCase(); q('#setlist').innerHTML = flatTree().filter(x => !qq || pathOf(x.s.id).toLowerCase().includes(qq)).map(x => `<label style="padding-left:${6 + x.depth * 16}px"><input type="checkbox" value="${esc(x.s.id)}" ${st.sets.has(x.s.id) ? 'checked' : ''}>${esc(x.s.name)}</label>`).join('') || '<p class="small mute">Kein Set gefunden.</p>'; q('#setlist').querySelectorAll('input').forEach(i => i.onchange = () => { i.checked ? st.sets.add(i.value) : st.sets.delete(i.value); q('#setlbl').textContent = `Sets (${st.sets.size} gewählt)`; }); };
-    const drawTags = () => { q('#chips').innerHTML = st.tags.map((t, i) => `<span class="tag">${esc(t)} <button type="button" data-rt="${i}" aria-label="Tag entfernen">✕</button></span>`).join('') + '<input type="text" id="tagin" placeholder="Tag eingeben, Enter" list="taglist">'; q('#chips').querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { st.tags.splice(+b.dataset.rt, 1); drawTags(); }); const ti = q('#tagin'); ti.onkeydown = e => { if ((e.key === 'Enter' || e.key === ',') && ti.value.trim()) { e.preventDefault(); const v = ti.value.trim().replace(/,$/, ''); if (!st.tags.includes(v)) st.tags.push(v); drawTags(); q('#tagin').focus(); } }; };
+    const valid = () => { collect(); const c = st.content; return st.type === 'standard' ? !!strip(c.question) : st.type === 'schema' ? !!c.title && flatSteps(c.steps).some(s => strip(s.title)) : !!c.problem; };
+    const check = () => { const v = valid(); q('#sv').disabled = !v; if (q('#sn')) q('#sn').disabled = !v; };
+    const setLbl = () => { const t = q('#setsT'); const names = [...st.sets].map(x => S.sets.get(x)?.name).filter(Boolean); t.classList.toggle('ph', !names.length); t.querySelector('span').textContent = names.length ? names.join(', ') : 'Sets auswählen'; };
+    const tagLbl = () => { const t = q('#tagsT'); t.classList.toggle('ph', !st.tags.size); t.querySelector('span').textContent = st.tags.size ? [...st.tags].join(', ') : 'Tags auswählen'; };
     const drawBody = () => {
       const c = st.content; const box = q('#fields');
-      if (st.type === 'standard') box.innerHTML = `<div class="field"><label>Frage *</label>${rich('eq', c.question)}</div><div class="field"><label>Antwort</label>${rich('ea', c.answer)}</div>`;
+      if (st.type === 'standard') box.innerHTML = `<div class="field"><span class="flabel">Frage *</span>${rich('eq', c.question)}</div><div class="field"><span class="flabel">Antwort</span>${rich('ea', c.answer)}</div>`;
       if (st.type === 'problem') box.innerHTML = `<div class="field"><label for="ep">Problem *</label><input type="text" id="ep" value="${esc(strip(c.problem))}" placeholder="Problem beschreiben …"></div>
-        <div class="field"><label>Meinungen *</label>${c.opinions.map((o, i) => `<div class="est" data-op="${i}"><div class="hd"><input type="text" value="${esc(strip(o.title))}" aria-label="Bezeichnung" placeholder="z. B. h. M., Rspr., a. A."><label class="small row" style="gap:4px"><input type="checkbox" ${o.highlight ? 'checked' : ''}> vorzugswürdig</label><button type="button" class="iconbtn" data-rm="${i}" aria-label="Meinung entfernen">✕</button></div><div style="margin-top:6px">${rich('eo' + i, o.content, true)}</div></div>`).join('')}<button type="button" class="btn sm" id="ao" style="align-self:flex-start;margin-top:8px">${I.plus} Meinung hinzufügen</button></div>
-        <div class="field"><label>Fallbezug</label>${rich('ec', c.case, true)}</div><div class="field"><label>Stellungnahme / Lösung</label>${rich('es', c.solution)}</div>`;
+        <div class="field"><span class="flabel">Meinungen</span>${c.opinions.map((o, i) => `<div class="est" data-op="${i}"><div class="hd"><input type="text" value="${esc(strip(o.title))}" aria-label="Bezeichnung der Meinung" placeholder="z. B. h. M., Rspr., a. A."><label class="radio-row"><input type="checkbox" ${o.highlight ? 'checked' : ''}>Vorzugswürdig</label><button type="button" class="iconbtn" data-rm="${i}" aria-label="Meinung entfernen" data-tip="Meinung entfernen">${I.trash}</button></div><div style="margin-top:8px">${rich('eo' + i, o.content, true, 'Argumente dieser Meinung …')}</div></div>`).join('')}<button type="button" class="btn sm" id="ao" style="align-self:flex-start">${I.plus}Meinung hinzufügen</button></div>
+        <div class="field"><span class="flabel">Fallbezug</span>${rich('ec', c.case, true)}</div><div class="field"><span class="flabel">Stellungnahme</span>${rich('es', c.solution)}</div>`;
       if (st.type === 'schema') {
-        const stepHTML = (steps, path, level) => steps.map((s, i) => { const p = path === '' ? String(i) : path + '.' + i; return `<div class="est" data-path="${p}"><div class="hd"><span class="no">${numLabel(level, i)}</span><input type="text" value="${esc(strip(s.title))}" placeholder="Prüfungsschritt Titel eingeben …" aria-label="Prüfungsschritt ${numLabel(level, i)}">
-          <div class="mv"><button type="button" data-act="up" title="Nach oben">↑</button><button type="button" data-act="down" title="Nach unten">↓</button><button type="button" data-act="out" title="Ausrücken">←</button><button type="button" data-act="in" title="Einrücken">→</button><button type="button" data-act="del" title="Löschen">✕</button></div></div>
-          <div class="nt">${(s.notes || []).map((n, j) => `<div style="margin-top:6px">${rich('n' + p.replace(/\./g, '_') + '_' + j, n, true)}</div>`).join('')}</div>
-          <div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm ghost" data-act="note">${I.plus} Anmerkung</button><button type="button" class="btn sm ghost" data-act="sub">${I.plus} Subschritt</button></div>
+        const stepHTML = (steps, path, level) => steps.map((s, i) => { const p = path === '' ? String(i) : path + '.' + i; return `<div class="est" data-path="${p}"><div class="hd"><span class="no">${numLabel(level, i)}</span><input type="text" value="${esc(strip(s.title))}" placeholder="Prüfungsschritt eingeben …" aria-label="Prüfungsschritt ${numLabel(level, i)}">
+          <div class="mv"><button type="button" class="iconbtn" data-act="up" aria-label="Nach oben" data-tip="Nach oben">${I.up}</button><button type="button" class="iconbtn" data-act="down" aria-label="Nach unten" data-tip="Nach unten">${I.down}</button><button type="button" class="iconbtn" data-act="out" aria-label="Ausrücken" data-tip="Ausrücken">${I.outdent}</button><button type="button" class="iconbtn" data-act="in" aria-label="Einrücken" data-tip="Einrücken">${I.indent}</button><button type="button" class="iconbtn" data-act="del" aria-label="Schritt löschen" data-tip="Schritt löschen">${I.trash}</button></div></div>
+          <div class="nt">${(s.notes || []).map((n, j) => `<div style="margin-top:8px">${rich('n' + p.replace(/\./g, '_') + '_' + j, n, true, 'Anmerkung …')}</div>`).join('')}</div>
+          <div class="row"><button type="button" class="btn sm ghost" data-act="note">${I.plus}Anmerkung</button><button type="button" class="btn sm ghost" data-act="sub">${I.plus}Unterpunkt</button></div>
           ${s.subSteps && s.subSteps.length ? `<div class="kids">${stepHTML(s.subSteps, p, level + 1)}</div>` : ''}</div>`; }).join('');
-        box.innerHTML = `<div class="field"><label for="et">Titel *</label><input type="text" id="et" value="${esc(strip(c.title))}" placeholder="z. B. Schema: § 242 StGB"></div><div class="field"><label>Prüfungsschritte *</label><p class="small mute" style="margin:0">Gliederung automatisch: A. → I. → 1. → a) → aa) → aaa). „Subschritt“ legt einen Schritt eine Ebene tiefer an.</p>${stepHTML(c.steps, '', 1)}<div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="as">${I.plus} Prüfungsschritt hinzufügen</button></div></div>`;
+        box.innerHTML = `<div class="field"><label for="et">Titel *</label><input type="text" id="et" value="${esc(strip(c.title))}" placeholder="z. B. Schema: § 242 StGB"></div><div class="field"><span class="flabel">Prüfungsschritte *</span><span class="help">Gliederung automatisch: A. → I. → 1. → a) → aa) → aaa)</span>${stepHTML(c.steps, '', 1)}<button type="button" class="btn sm" id="as" style="align-self:flex-start">${I.plus}Prüfungsschritt hinzufügen</button></div>`;
         box.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => {
           collect(); const p = btn.closest('[data-path]').dataset.path; const idx = p.split('.').map(Number); const i = idx[idx.length - 1]; const arr = listAt(idx.slice(0, -1).join('.')); const s = arr[i]; const a = btn.dataset.act;
           if (a === 'up' && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
@@ -546,105 +758,118 @@ function editor(id, presetSets = []) {
           if (a === 'sub') (s.subSteps = s.subSteps || []).push({ title: '', notes: [], subSteps: [] });
           if (a === 'note') (s.notes = s.notes || []).push('');
           if (a === 'del') { arr.splice(i, 1); if (!st.content.steps.length) st.content.steps.push({ title: '', notes: [], subSteps: [] }); }
-          drawBody();
+          dirty = true; hideTip(); drawBody();
         });
-        q('#as').onclick = () => { collect(); c.steps.push({ title: '', notes: [], subSteps: [] }); drawBody(); };
+        q('#as').onclick = () => { collect(); c.steps.push({ title: '', notes: [], subSteps: [] }); dirty = true; drawBody(); };
       }
-      if (st.type === 'problem') { q('#ao').onclick = () => { collect(); c.opinions.push({ title: '', content: '', highlight: false }); drawBody(); }; box.querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { collect(); c.opinions.splice(+x.dataset.rm, 1); drawBody(); }); }
-      bindRich(box);
+      if (st.type === 'problem') { q('#ao').onclick = () => { collect(); c.opinions.push({ title: '', content: '', highlight: false }); dirty = true; drawBody(); }; box.querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { collect(); c.opinions.splice(+x.dataset.rm, 1); dirty = true; hideTip(); drawBody(); }); }
+      bindRich(box); check();
     };
-    const tagsAll = [...new Set(live().flatMap(c => c.tags || []))];
-    B.innerHTML = `<div class="field"><label>Typ</label><div class="tabs">${Object.entries(TYPE_LBL).map(([k, v]) => `<button type="button" data-ty="${k}" class="${st.type === k ? 'on' : ''}">${v}</button>`).join('')}</div></div>
-      <div class="field" style="margin-top:14px"><label id="setlbl">Sets (${st.sets.size} gewählt)</label><input type="search" id="sq2" placeholder="Set suchen" style="border-radius:10px"><div class="pick" id="setlist"></div></div>
-      <div class="field" style="margin-top:14px"><label>Tags</label><div class="chips" id="chips"></div><datalist id="taglist">${tagsAll.map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
-      <div id="fields" style="margin-top:14px;display:flex;flex-direction:column;gap:14px"></div>`;
-    drawSets(); drawTags(); drawBody();
-    q('#sq2').oninput = e => { st.setQ = e.target.value; drawSets(); };
-    B.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { collect(); stash[st.type] = st.content; st.type = b.dataset.ty; st.content = stash[st.type] || (orig?.content?.type === st.type ? plain(orig.content) : blank(st.type)); B.querySelectorAll('[data-ty]').forEach(x => x.classList.toggle('on', x.dataset.ty === st.type)); drawBody(); });
+    B.innerHTML = `<div class="form"><div class="field"><span class="flabel" id="tyl">Typ</span><div class="seg full" role="radiogroup" aria-labelledby="tyl">${Object.entries(TYPE_LBL).map(([k, v]) => `<button type="button" role="radio" aria-checked="${st.type === k}" data-ty="${k}" class="${st.type === k ? 'on' : ''}">${v}</button>`).join('')}</div></div>
+      <div class="pair"><div class="field"><span class="flabel" id="setl">Sets</span><div class="withbtn"><button type="button" class="field-trigger" id="setsT" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="setl"><span></span>${I.chevDown}</button><button type="button" class="iconbtn" id="newset" aria-label="Neues Set erstellen" data-tip="Neues Set erstellen">${I.plus}</button></div></div>
+      <div class="field"><span class="flabel" id="tagl">Tags</span><button type="button" class="field-trigger" id="tagsT" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tagl"><span></span>${I.chevDown}</button></div></div>
+      <div id="fields" class="pair"></div></div>`;
+    setLbl(); tagLbl(); drawBody();
+    B.addEventListener('input', () => { dirty = true; check(); }); B.addEventListener('change', () => { dirty = true; check(); });
+    q('#setsT').onclick = e => multiPick(e.currentTarget, { placeholder: 'Sets durchsuchen', options: flatTree().map(x => ({ value: x.s.id, label: x.s.name, path: ancestors(x.s.id).map(a => a.name).join(' › ') })), selected: st.sets, onToggle: v => { st.sets.has(v) ? st.sets.delete(v) : st.sets.add(v); dirty = true; setLbl(); } });
+    q('#newset').onclick = () => setDialog(null, null, s => { st.sets.add(s.id); dirty = true; setLbl(); });
+    q('#tagsT').onclick = e => { const all = [...new Set([...live().flatMap(c => c.tags || []), ...st.tags])].sort((a, b) => a.localeCompare(b, 'de')); multiPick(e.currentTarget, { placeholder: 'Tags durchsuchen oder neu eingeben', options: all.map(t => ({ value: t, label: t })), selected: st.tags, allowNew: true, onToggle: (v, isNew) => { if (isNew) { st.tags.add(v); multiPickRefresh(); } else st.tags.has(v) ? st.tags.delete(v) : st.tags.add(v); dirty = true; tagLbl(); } }); };
+    const multiPickRefresh = () => { closePops(); setTimeout(() => q('#tagsT').click(), 120); };
+    B.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { collect(); stash[st.type] = st.content; st.type = b.dataset.ty; st.content = stash[st.type] || (orig?.content?.type === st.type ? plain(orig.content) : blank(st.type)); B.querySelectorAll('[data-ty]').forEach(x => { x.classList.toggle('on', x.dataset.ty === st.type); x.setAttribute('aria-checked', x.dataset.ty === st.type); }); drawBody(); });
     const save = async again => {
-      collect(); const c = st.content; c.type = st.type;
-      const ti = q('#tagin'); if (ti && ti.value.trim() && !st.tags.includes(ti.value.trim())) st.tags.push(ti.value.trim());
-      const empty = st.type === 'standard' ? !strip(c.question) : st.type === 'schema' ? !c.title || !flatSteps(c.steps).some(s => strip(s.title)) : !c.problem;
-      if (empty) return toast(st.type === 'schema' ? 'Bitte Titel und mindestens einen Prüfungsschritt eingeben.' : 'Bitte zuerst die Vorderseite ausfüllen.');
-      if (!st.sets.size) return toast('Bitte mindestens ein Set wählen.');
+      if (!valid()) return; const c = st.content; c.type = st.type;
       if (st.type === 'schema') { const prune = arr => arr.filter(s => strip(s.title) || (s.subSteps || []).length || (s.notes || []).some(strip)).map(s => ({ title: s.title, notes: (s.notes || []).filter(strip), subSteps: prune(s.subSteps || []) })); c.steps = prune(c.steps); }
       if (st.type === 'problem') c.opinions = c.opinions.filter(o => strip(o.title) || strip(o.content));
-      const card = orig ? { ...orig, type: st.type, content: c, setIds: [...st.sets], tags: st.tags } : { id: uid(), type: st.type, content: c, setIds: [...st.sets], images: [], tags: st.tags, createdAt: new Date().toISOString() };
+      const setIds = st.sets.size ? [...st.sets] : [await ensureOhneSet()];
+      const card = orig ? { ...orig, type: st.type, content: c, setIds, tags: [...st.tags] } : { id: uid(), type: st.type, content: c, setIds, images: [], tags: [...st.tags], createdAt: new Date().toISOString() };
       S.lastType = st.type; await saveCard(card); toast(orig ? 'Karte gespeichert' : 'Karte erstellt');
-      if (again) { close(); editor(null, [...st.sets]); } else { close(); } rerender();
+      if (again) { st.content = blank(st.type); dirty = false; drawBody(); B.querySelector('[contenteditable],#ep,#et')?.focus(); rerender(); } else { close(); rerender(); }
     };
     q('#sv').onclick = () => save(false); if (q('#sn')) q('#sn').onclick = () => save(true);
     if (q('#dl')) q('#dl').onclick = async () => { orig.deletedAt = new Date().toISOString(); await saveCard(orig); close(); toast('In den Papierkorb gelegt'); rerender(); };
-  }, true);
+    setTimeout(() => B.querySelector('#eq,#ep,#et')?.focus(), 160);
+  }, 'wide');
 }
 
 /* ================= Abfrage ================= */
+function fmtIvl(ms) { const m = ms / MIN; if (m < 60) return Math.max(1, Math.round(m)) + 'm'; const h = m / 60; if (h < 24) return Math.round(h) + 'h'; const d = h / 24; if (d < 31) return Math.round(d) + 'd'; if (d < 365) return String(+(d / 30.4).toFixed(1)).replace('.', ',') + 'mo'; return String(+(d / 365).toFixed(1)).replace('.', ',') + 'y'; }
 function startReview({ scope, cardIds, mode, label }) {
   let pool = cardIds ? cardIds.map(i => S.cards.get(i)).filter(c => c && !c.deletedAt) : scope ? [...new Map(scope.flatMap(id => cardsIn(id, true)).map(c => [c.id, c])).values()] : live();
   if (mode === 'ask') {
     const one = scope && scope.length === 1 ? scope[0] : null; const hasSubs = one && kids(one).length; const own = one ? countsOf(cardsIn(one, false)) : null; const all = countsOf(pool);
     let sc = 'all';
-    return modal(`${mhead('Lernen starten')}<div class="bb">
-      ${hasSubs ? `<div class="field" style="margin-bottom:14px"><label>Welche Karten?</label><label class="row small" style="gap:8px"><input type="radio" name="sc" value="all" checked> Mit allen Untersets: ${plural(all.all, 'Karte', 'Karten')}</label><label class="row small" style="gap:8px"><input type="radio" name="sc" value="own"> Nur direkt in „${esc(S.sets.get(one).name)}“: ${plural(own.all, 'Karte', 'Karten')}</label></div>` : ''}
-      <p class="small mute" style="margin:0 0 10px">Wähle, wie du deine Karten lernen willst.</p>
-      <div class="choice"><button data-m="sr" ${all.due + all.nw ? '' : 'disabled'}><span class="ic">${I.repeat}</span><span><b>Spaced-Repetition-Modus</b><small id="srinfo">${all.due + newAllowed(all.nw)} Karten fällig oder neu. Jede Karte kommt wieder, kurz bevor du sie vergisst.</small></span></button>
-      <button data-m="manual"><span class="ic">${I.cards}</span><span><b>Manueller Modus</b><small id="mninfo">Alle ${all.all} Karten nacheinander, in deinem Tempo.</small></span></button></div></div>`, (r, close) => {
-      r.querySelectorAll('input[name=sc]').forEach(i => i.onchange = () => { sc = i.value; const p = sc === 'own' ? cardsIn(one, false) : pool; const c = countsOf(p); r.querySelector('#srinfo').textContent = `${c.due + newAllowed(c.nw)} Karten fällig oder neu. Jede Karte kommt wieder, kurz bevor du sie vergisst.`; r.querySelector('#mninfo').textContent = `Alle ${c.all} Karten nacheinander, in deinem Tempo.`; });
+    return modal(`${mhead('Lernen starten', 'Wähle aus, wie du deine Karten lernen möchtest')}<div class="bb"><div class="form" style="gap:20px">
+      ${hasSubs ? `<div class="field" role="radiogroup" aria-labelledby="wk"><span class="flabel" id="wk">Welche Karten?</span><label class="radio-row"><input type="radio" name="sc" value="all" checked>Mit allen Untersets (${plural(all.all, 'Karte', 'Karten')})</label><label class="radio-row"><input type="radio" name="sc" value="own">Nur direkt in „${esc(S.sets.get(one).name)}“ (${plural(own.all, 'Karte', 'Karten')})</label></div>` : ''}
+      <div class="items" role="list"><button class="item" data-m="sr" role="listitem" ${all.due + all.nw ? '' : 'disabled'}><span class="ic lg">${I.repeat}</span><span><b>Spaced-Repetition-Modus</b><small id="srinfo">${all.due + newAllowed(all.nw)} Karten fällig oder neu. Jede Karte kommt wieder, kurz bevor du sie vergisst.</small></span></button>
+      <button class="item" data-m="manual" role="listitem"><span class="ic lg">${I.cardsNav}</span><span><b>Manueller Modus</b><small id="mninfo">Alle ${all.all} Karten nacheinander, in deinem Tempo.</small></span></button></div></div></div>`, (r, close) => {
+      r.querySelectorAll('input[name=sc]').forEach(i => i.onchange = () => { sc = i.value; const p = sc === 'own' ? cardsIn(one, false) : pool; const c = countsOf(p); r.querySelector('#srinfo').textContent = `${c.due + newAllowed(c.nw)} Karten fällig oder neu. Jede Karte kommt wieder, kurz bevor du sie vergisst.`; r.querySelector('#mninfo').textContent = `Alle ${c.all} Karten nacheinander, in deinem Tempo.`; r.querySelector('[data-m=sr]').disabled = !(c.due + c.nw); });
       r.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { close(); const p = sc === 'own' ? cardsIn(one, false) : pool; startReview({ cardIds: p.map(c => c.id), mode: b.dataset.m, label }); });
     });
   }
   let queue;
   if (mode === 'sr') { const due = pool.filter(isDue).sort((a, b) => Date.parse(a.srs.due) - Date.parse(b.srs.due)); const nw = pool.filter(isNew).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')).slice(0, newAllowed(Infinity)); queue = [...due, ...nw].map(c => c.id); }
   else queue = pool.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')).map(c => c.id);
-  if (!queue.length) { main.innerHTML = topbar('Karteikarten', esc(label || 'Wiederholen'), '') + '<div class="card"><div class="empty"><h2>Alles erledigt</h2><p>Für heute sind keine Karten fällig.</p><button class="btn pri" data-go="start">Zur Startseite</button></div></div>'; bindTop(); return; }
-  review = { mode, label, queue, learning: [], done: 0, cur: null, phase: 'front', answer: '', shown: 0 };
-  nextCard();
+  if (!queue.length) { review = null; drawSide(); main.innerHTML = topbar('Karteikarten', esc(label || 'Wiederholen'), '') + `<div class="card donecard"><span class="ic lg">${I.checkCircle}</span><h2>Alles erledigt</h2><p class="sub">Für heute sind keine Karten fällig.</p><button class="btn pri" data-go="start" style="margin-top:12px">Zur Startseite</button></div>`; bindTop(); return; }
+  review = { mode, label, queue, learning: [], done: 0, cur: null, phase: 'front', answer: '', shown: 0, anim: null, pct: 0 };
+  window.scrollTo(0, 0); nextCard();
 }
 function nextCard() {
   const r = review; const now = Date.now(); r.learning.sort((a, b) => a.at - b.at); let id = null;
   if (r.learning.length && r.learning[0].at <= now) id = r.learning.shift().id; else if (r.queue.length) id = r.queue.shift(); else if (r.learning.length) id = r.learning.shift().id;
   if (!id) return finishReview();
-  r.cur = S.cards.get(id); r.phase = 'front'; r.answer = ''; r.shown = 0; drawSide(); drawReview();
+  r.cur = S.cards.get(id); r.phase = 'front'; r.answer = ''; r.shown = 0; r.anim = null; drawSide(); drawReview(); window.scrollTo(0, 0);
 }
-function finishReview() { const r = review; review = null; drawSide(); main.innerHTML = topbar('Karteikarten', esc(r.label || 'Wiederholen'), '') + `<div class="card"><div class="empty"><h2>Geschafft</h2><p>${plural(r.done, 'Karte', 'Karten')} abgefragt.</p><div class="row" style="justify-content:center"><button class="btn pri" data-go="start">Zur Startseite</button><button class="btn" data-go="sets">Zu den Sets</button></div></div></div>`; bindTop(); }
+function finishReview() { const r = review; review = null; drawSide(); main.innerHTML = topbar('Karteikarten', esc(r.label || 'Wiederholen'), '') + `<div class="card donecard"><span class="ic lg">${I.checkCircle}</span><h2>Geschafft</h2><p class="sub">${plural(r.done, 'Karte', 'Karten')} abgefragt.</p><div class="acts" style="justify-content:center;margin-top:12px;gap:8px"><button class="btn" data-go="sets">Zu den Sets</button><button class="btn pri" data-go="start">Zur Startseite</button></div></div>`; bindTop(); }
 function drawReview() {
+  appEl.classList.remove('noside');
   const r = review, c = r.cur, x = c.content || {}, t = x.type || 'standard';
-  const left = r.queue.length + r.learning.length + 1, tot = r.done + left;
+  const left = r.queue.length + r.learning.length + 1, tot = r.done + left; const pct = r.done / tot * 100;
   const steps = t === 'schema' ? flatSteps(x.steps) : [];
   let back = '';
-  if (r.phase !== 'front') back = t === 'schema' ? `<div class="sch">${schemaHTML(x.steps, r.phase === 'steps' ? r.shown : Infinity)}</div>` + (r.phase === 'back' ? imgsHTML(c) : '') : backHTML(c);
+  if (r.phase !== 'front') back = t === 'schema' ? `<div class="sch">${schemaHTML(x.steps, r.phase === 'steps' ? r.shown : Infinity, 1, { n: 0 }, r.anim === 'step' ? r.shown - 1 : -1)}</div>` + (r.phase === 'back' ? `<div class="rich">${imgsHTML(c)}</div>` : '') : backHTML(c);
   const pv = r.mode === 'sr' && r.phase === 'back' ? (r.pv && r.pvId === c.id ? r.pv : (r.pvId = c.id, r.pv = preview(c))) : null; const now = Date.now(); const lbl = ['', 'Nochmal', 'Schwer', 'Gut', 'Einfach'];
   const revealLbl = t === 'schema' ? 'Prüfungsschritte anzeigen' : t === 'problem' ? 'Meinungen anzeigen' : 'Antwort anzeigen';
-  main.innerHTML = topbar('Karteikarten', esc(r.label || 'Alle Karten'), r.mode === 'sr' ? 'Wiederhole deine fälligen Karten und bewerte, wie gut du sie wusstest.' : 'Alle Karten nacheinander, in deinem Tempo.', '<button class="btn" id="ex">Beenden</button>')
-  + `<div class="card"><div class="cbar"><span>${r.done + 1} / ${tot}</span><div class="prog"><i style="width:${r.done / tot * 100}%"></i></div><span style="flex:1"></span><span class="tag">${TYPE_LBL[t]}</span><button class="iconbtn" id="ed" title="Karte bearbeiten" aria-label="Karte bearbeiten">${I.pen}</button></div>
-    ${frontHTML(c)}${r.phase !== 'front' ? `<div class="ans"><hr>${strip(r.answer) ? `<div class="mine"><b>Deine Überlegungen</b>${esc(r.answer)}</div>` : ''}${back}</div>` : ''}</div>
-  ${r.phase === 'front' ? `<div class="reveal"><button class="btn" id="rv">${revealLbl}<span class="kb">Leertaste</span></button></div><textarea id="ans" placeholder="Platz für deine Überlegungen, bevor du dir die Lösung anzeigen lässt.">${esc(r.answer)}</textarea>`
-    : r.phase === 'steps' ? `<div class="reveal" style="gap:10px"><button class="btn" id="ns">Nächster Schritt (${r.shown} / ${steps.length})<span class="kb">Leertaste</span></button><button class="btn ghost" id="ra">Alle anzeigen</button></div>`
-    : r.mode === 'sr' ? `<div class="rate">${[1, 2, 3, 4].map(g => `<button class="r${g}" data-g="${g}">${lbl[g]}<span>${fmtIvl(Date.parse(pv[g].due) - now)}</span></button>`).join('')}</div><p class="small mute" style="text-align:center">Tasten 1 bis 4</p>`
-    : `<div class="reveal" style="gap:10px"><button class="btn ghost" id="mg">Später nochmal</button><button class="btn" id="mn">Weiter<span class="kb">Leertaste</span></button></div>`}`;
-  bindTop();
+  const kb = '<span class="kb">Leertaste</span>';
+  let bar;
+  if (r.phase === 'front') bar = `<button class="btn pri" id="rv">${revealLbl}${kb}</button>`;
+  else if (r.phase === 'steps') bar = r.shown < steps.length ? `<button class="btn pri" id="ns">Nächster Schritt${kb}</button>` : `<button class="btn pri" id="sr">Bewertung anzeigen${kb}</button>`;
+  else if (r.mode === 'sr') bar = `<div class="rate ${r.anim ? 'anim-in' : ''}">${[1, 2, 3, 4].map(g => `<button class="r${g}" data-g="${g}"><span class="l1"><i></i>${lbl[g]}</span><span class="l2">${fmtIvl(Date.parse(pv[g].due) - now)}<span class="kb">${g}</span></span></button>`).join('')}</div>`;
+  else bar = `<button class="btn" id="mg">Später nochmal</button><button class="btn pri" id="mn">Weiter${kb}</button>`;
+  const sub = r.mode === 'sr' ? 'Wiederhole deine fälligen Karten und bewerte, wie gut du sie wusstest.' : 'Alle Karten nacheinander, in deinem Tempo.';
+  const old = $('#ans'); if (old) r.answer = old.value;
+  main.innerHTML = topbar('Karteikarten', esc(r.label || 'Alle Karten'), sub, '<button class="btn" id="ex">Beenden</button>')
+  + `<div class="review"><div class="card ${r.phase !== 'back' ? 'click' : ''}" id="rc"><div class="cbar"><div class="cnt"><b>${r.done + 1} / ${tot}</b><div class="prog" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="transform:translateX(-${100 - (r.pct || pct)}%)"></i></div></div><div class="acts"><button class="iconbtn" id="inf" aria-label="Details zur Karte" data-tip="Details zur Karte">${I.info}</button><button class="iconbtn" id="ed" aria-label="Karte bearbeiten" data-tip="Karte bearbeiten">${I.pen}</button></div></div>
+    <div class="cbody"><div class="front">${frontHTML(c)}</div>${r.phase !== 'front' ? `<div class="back ${r.anim === 'back' || (r.anim === 'step' && r.shown === 1) ? 'anim-in' : ''}">${back}</div>` : ''}</div></div>
+    <div class="actbar">${bar}</div>
+    <textarea id="ans" placeholder="Platz für deine Überlegungen, bevor du dir die Lösung anzeigen lässt." aria-label="Deine Überlegungen">${esc(r.answer)}</textarea></div>`;
+  const bar$ = main.querySelector('.prog i'); requestAnimationFrame(() => requestAnimationFrame(() => { if (bar$) bar$.style.transform = `translateX(-${100 - pct}%)`; })); r.pct = pct;
+  bindTop(); r.anim = null;
   $('#ex').onclick = () => { const d = r.done; review = null; render(); if (d) toast(`${plural(d, 'Karte', 'Karten')} abgefragt, Fortschritt gespeichert`); };
-  $('#ed').onclick = () => editor(c.id);
-  const ta = $('#ans'); if (ta) ta.oninput = () => { r.answer = ta.value; };
-  if ($('#rv')) $('#rv').onclick = () => { if (t === 'schema' && steps.length > 1) { r.phase = 'steps'; r.shown = 1; } else r.phase = 'back'; drawReview(); };
-  if ($('#ra')) $('#ra').onclick = () => { r.phase = 'back'; drawReview(); };
-  if ($('#ns')) $('#ns').onclick = () => { r.shown++; if (r.shown >= steps.length) r.phase = 'back'; drawReview(); };
+  $('#ed').onclick = () => editor(c.id); $('#inf').onclick = () => cardInfo(c.id);
+  const reveal = () => { if (t === 'schema' && steps.length) { r.phase = 'steps'; r.shown = 1; r.anim = 'step'; if (r.mode !== 'sr' && steps.length === 1) r.phase = 'back'; } else { r.phase = 'back'; r.anim = 'back'; } drawReview(); };
+  const nextStep = () => { r.shown++; r.anim = 'step'; if (r.mode !== 'sr' && r.shown >= steps.length) r.phase = 'back'; drawReview(); };
+  const toRate = () => { r.phase = 'back'; r.anim = 'rate'; drawReview(); };
+  const primary = () => (r.phase === 'front' ? reveal() : r.phase === 'steps' ? (r.shown < steps.length ? nextStep() : toRate()) : null);
+  r.primary = primary;
+  if ($('#rv')) $('#rv').onclick = reveal; if ($('#ns')) $('#ns').onclick = nextStep; if ($('#sr')) $('#sr').onclick = toRate;
+  $('#rc').onclick = e => { if (e.target.closest('button,a') || getSelection().toString()) return; primary(); };
   main.querySelectorAll('[data-g]').forEach(b => b.onclick = () => rate(+b.dataset.g));
   if ($('#mn')) $('#mn').onclick = () => { r.done++; nextCard(); };
   if ($('#mg')) $('#mg').onclick = () => { r.queue.splice(Math.min(5, r.queue.length), 0, c.id); r.done++; nextCard(); };
 }
 function rate(g) {
-  const r = review; const c = S.cards.get(r.cur.id) || r.cur; const was = isNew(c); const ns = (r.pv && r.pvId === c.id ? r.pv : preview(c))[g]; r.pv = null; r.pvId = null; c.srs = ns;
+  const r = review; const c = S.cards.get(r.cur.id) || r.cur; const was = isNew(c); const ns = (r.pv && r.pvId === c.id ? r.pv : preview(c))[g]; r.pv = null; r.pvId = null; c.srs = { ...ns, last_rating: g };
+  r.answer = '';
   const k = dayKey(); const s = S.stats[k] = S.stats[k] || { reviews: 0, newCards: 0, again: 0, hard: 0, good: 0, easy: 0 };
   s.reviews++; if (was) s.newCards++; s[['', 'again', 'hard', 'good', 'easy'][g]]++; r.done++;
   const dueMs = Date.parse(ns.due); if (dueMs - Date.now() < 60 * MIN) r.learning.push({ id: c.id, at: dueMs });
-  saveCard(c); saveStats(k); nextCard();
+  saveCard(c); saveStats(k); $('#ans') && ($('#ans').value = ''); nextCard();
 }
 document.addEventListener('keydown', e => {
-  if (!review || layer.innerHTML) return; const r = review;
-  if (e.target.matches('textarea,input')) { if (r.phase === 'front' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#rv')?.click(); } return; }
-  if (r.phase === 'front' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); $('#rv')?.click(); }
-  else if (r.phase === 'steps' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); $('#ns')?.click(); }
+  if (!review || anyOverlay()) return; const r = review;
+  if (e.target.matches('textarea,input,[contenteditable]')) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && r.phase !== 'back') { e.preventDefault(); r.primary && r.primary(); } return; }
+  if (e.target.matches('button') && e.key === 'Enter') return;
+  if (r.phase !== 'back' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); r.primary && r.primary(); }
   else if (r.phase === 'back' && r.mode === 'sr' && /^[1-4]$/.test(e.key)) { e.preventDefault(); rate(+e.key); }
   else if (r.phase === 'back' && r.mode !== 'sr' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); $('#mn')?.click(); }
 });
@@ -653,25 +878,26 @@ document.addEventListener('keydown', e => {
 function loginScreen(msg = '') {
   appEl.style.display = 'none';
   let box = $('#login'); if (!box) { box = document.createElement('div'); box.id = 'login'; document.body.prepend(box); }
-  box.innerHTML = `<div style="min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg)"><form class="stat" id="lf" style="width:100%;max-width:400px;padding:28px">
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px"><span style="width:44px;height:44px;border-radius:12px;background:#1d3a6e;color:#fff;display:grid;place-items:center;font:700 17px 'Libre Baskerville',Georgia,serif">§§</span><h1 style="margin:0">§§ Herrmann</h1></div>
-    <div class="field"><label for="le">E-Mail</label><input type="text" id="le" autocomplete="username" inputmode="email" style="border-radius:10px" value="michel.herrmann06@gmail.com"></div>
-    <div class="field" style="margin-top:12px"><label for="lp">Passwort</label><input type="password" id="lp" autocomplete="current-password" style="min-height:40px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px"></div>
-    <p class="small" id="lm" style="color:var(--bad);min-height:1.2em;margin:10px 0">${esc(msg)}</p>
-    <div class="row"><button class="btn pri" type="submit" id="lb">Anmelden</button><button class="btn" type="button" id="ls">Konto erstellen</button></div>
-    <p class="small mute" style="margin:14px 0 0">Du bleibst auf diesem Gerät angemeldet.</p></form></div>`;
+  box.innerHTML = `<div class="login"><form id="lf" novalidate>
+    <div style="display:flex;align-items:center;gap:12px"><span style="width:40px;height:40px;border-radius:8px;background:#1d3a6e;color:#fff;display:grid;place-items:center;font:700 15px/1 var(--serif)">§§</span><h1>§§ Herrmann</h1></div>
+    <p class="sub" style="margin-top:-8px">Melde dich an, um deine Karteikarten zu lernen.</p>
+    <div class="field"><label for="le">E-Mail</label><input type="email" id="le" autocomplete="username" value="michel.herrmann06@gmail.com"></div>
+    <div class="field"><label for="lp">Passwort</label><input type="password" id="lp" autocomplete="current-password"></div>
+    <p class="msg" id="lm" role="alert">${esc(msg)}</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn pri" type="submit" id="lb">Anmelden</button><button class="btn" type="button" id="ls">Konto erstellen</button></div>
+    <p class="small muted">Du bleibst auf diesem Gerät angemeldet.</p></form></div>`;
   const m = t => { $('#lm').textContent = t; };
-  $('#lf').onsubmit = async e => { e.preventDefault(); m(''); const { error } = await S.db.auth.signInWithPassword({ email: $('#le').value.trim(), password: $('#lp').value }); if (error) m(error.message === 'Invalid login credentials' ? 'E-Mail oder Passwort stimmt nicht.' : error.message === 'Email not confirmed' ? 'Die E-Mail-Adresse ist noch nicht bestätigt.' : error.message); else location.reload(); };
+  $('#lf').onsubmit = async e => { e.preventDefault(); m(''); $('#lb').disabled = true; const { error } = await S.db.auth.signInWithPassword({ email: $('#le').value.trim(), password: $('#lp').value }); $('#lb').disabled = false; if (error) m(error.message === 'Invalid login credentials' ? 'E-Mail oder Passwort stimmt nicht.' : error.message === 'Email not confirmed' ? 'Die E-Mail-Adresse ist noch nicht bestätigt.' : error.message); else location.reload(); };
   $('#ls').onclick = async () => { m(''); const pw = $('#lp').value; if (pw.length < 8) return m('Das Passwort braucht mindestens 8 Zeichen.'); const { data, error } = await S.db.auth.signUp({ email: $('#le').value.trim(), password: pw }); if (error) return m(error.message); if (data.session) location.reload(); else m('Konto erstellt. Bitte die E-Mail-Adresse bestätigen (Link in der Mail), dann anmelden.'); };
 }
 (async () => {
-  drawSide();
+  drawSide(); skeleton();
   if (!window.supabase) { setStatus('Keine Verbindung'); render(); return; }
   S.db = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
   const { data: { session } } = await S.db.auth.getSession();
   if (!session) return loginScreen();
   S.uid = session.user.id;
-  try { await loadAll(); } catch (e) { setStatus('Fehler beim Laden'); main.innerHTML = `<h1>§§ Herrmann</h1><p>Die Karten konnten nicht geladen werden: ${esc(e && e.message || e)}</p>`; return; }
+  try { await loadAll(); } catch (e) { setStatus('Fehler beim Laden'); main.innerHTML = topbar('', '§§ Herrmann', 'Die Karten konnten nicht geladen werden: ' + esc(e && e.message || e)); bindTop(); return; }
   if (!live().length && !location.hash) location.hash = 'einstellungen';
   if (!location.hash) history.replaceState(null, '', '#home');
   render();
