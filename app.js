@@ -34,6 +34,7 @@ const I = {
   sch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M8 12h12M12 18h8"/></svg>',
   prob: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"/></svg>',
   pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
 };
 const TYPE_LBL = { standard: 'Standard', schema: 'Schema', problem: 'Problem' };
@@ -205,7 +206,7 @@ async function runImport(box, files) {
 }
 
 /* ================= Seitenleiste ================= */
-function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; return { v: ['start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen'].includes(h) ? h : 'start' }; }
+function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; return { v: ['home', 'start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen'].includes(h) ? h : 'home' }; }
 function drawSide() {
   const r = route(); const all = live(); const c = countsOf(all); const todo = c.due + newAllowed(c.nw); const trash = [...S.cards.values()].filter(x => x.deletedAt).length;
   const active = r.v === 'set' ? r.id : null; if (active && S.ready && S.lastActive !== active) { ancestors(active).forEach(a => S.open.add(a.id)); if (kids(active).length) S.open.add(active); S.lastActive = active; }
@@ -213,8 +214,8 @@ function drawSide() {
   const favs = (S.settings.favorites || []).filter(id => S.sets.has(id));
   const nav = (v, ic, lbl, cnt) => `<button class="nv ${r.v === v || (v === 'sets' && r.v === 'set') ? 'on' : ''}" data-go="${v}">${ic}<span>${lbl}</span>${cnt ? `<span class="cnt">${cnt}</span>` : ''}</button>`;
   const ri = (v, on, ic, lbl, extra = '') => `<button class="ri ${on ? 'on' : ''}" data-go="${v}" ${extra}>${ic}<span>${lbl}</span></button>`;
-  $('#rail').innerHTML = `<button class="logo" data-go="start" title="§§ Herrmann" aria-label="Zur Startseite">§§</button>
-    ${ri('start', r.v === 'start', I.home, 'Start')}${ri('karten', r.v === 'karten', I.search, 'Suche', 'data-search="1"')}${ri('sets', ['sets', 'set', 'papierkorb'].includes(r.v), I.cards, 'Karteikarten')}${ri('wiederholen', r.v === 'wiederholen', I.repeat, 'Wiederholen')}
+  $('#rail').innerHTML = `<button class="logo" data-go="home" title="§§ Herrmann" aria-label="Zur Übersicht">§§</button>
+    ${ri('home', r.v === 'home', I.home, 'Start')}${ri('karten', r.v === 'karten', I.search, 'Suche', 'data-search="1"')}${ri('start', ['start', 'sets', 'set', 'papierkorb', 'karten'].includes(r.v) && !S.searchMode, I.cards, 'Karteikarten')}${ri('wiederholen', r.v === 'wiederholen', I.repeat, 'Wiederholen')}
     <span class="grow"></span>${ri('einstellungen', r.v === 'einstellungen', I.gear, 'Einstellungen')}<div class="me" title="Michel Herrmann">MH</div>`;
   side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Seitenleiste ein- oder ausblenden">${I.side}</button></div>
   <div class="scroll">
@@ -245,7 +246,7 @@ function render() {
   const r = route(); S.sel.clear();
   if (r.v === 'set') { if (S.sets.has(r.id)) vSet(r.id); else go('sets'); }
   else if (r.v === 'wiederholen') startReview({ scope: null, mode: 'sr', label: 'Alle Karten' });
-  else ({ start: vStart, karten: vKarten, sets: vSets, papierkorb: vTrash, einstellungen: vSettings })[r.v]();
+  else ({ home: vHome, start: vStart, karten: vKarten, sets: vSets, papierkorb: vTrash, einstellungen: vSettings })[r.v]();
   bindTop();
 }
 
@@ -303,6 +304,45 @@ function pickSet(title, cb, exclude = new Set()) {
 }
 
 /* ================= Ansichten ================= */
+/* ================= Übersicht (Home) ================= */
+const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const dayStat = k => S.stats[k] || {};
+const active = k => (dayStat(k).seconds || 0) >= 60 || (dayStat(k).reviews || 0) > 0;
+function streak() { let n = 0; const d = new Date(); if (!active(dayKey(d))) d.setDate(d.getDate() - 1); while (active(dayKey(d)) && n < 3650) { n++; d.setDate(d.getDate() - 1); } return n; }
+function vHome() {
+  const now = new Date(); const all = live(); const c = countsOf(all); const nl = newAllowed(c.nw); const st = streak();
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = dayKey(d); return { k, min: Math.round((dayStat(k).seconds || 0) / 60), lbl: WD[d.getDay()].slice(0, 2), name: WD[d.getDay()], today: i === 6, act: active(k) }; });
+  const mx = Math.max(10, ...days.map(d => d.min)); const todayMin = days[6].min;
+  const rows = flatTree().map(x => ({ s: x.s, c: countsOf(cardsIn(x.s.id, false)) })).filter(x => x.c.due).sort((a, b) => b.c.due - a.c.due).slice(0, 6);
+  const recent = [...all].sort((a, b) => (b.srs?.last_review || '').localeCompare(a.srs?.last_review || '')).filter(x => x.srs?.last_review).slice(0, 5);
+  main.innerHTML = topbar('Dein Überblick', `Willkommen zurück, Michel!`, `${WD[now.getDay()]}, ${now.getDate()}. ${now.toLocaleDateString('de-DE', { month: 'long' })} · ${plural(st, 'Tag', 'Tage')} Streak`, `<button class="btn pri" id="wl" ${c.due + nl ? '' : 'disabled'}>Weiterlernen</button>`)
+  + `<div class="hgrid">
+    <div class="stat hc"><span>${I.clock} Lernzeit heute</span><div class="big"><b>${Math.floor(todayMin / 60)}</b> h <b>${todayMin % 60}</b> min</div>
+      <div class="bars">${days.map(d => `<div class="bc" title="${d.name}: ${d.min} min"><span class="bv">${d.min}</span><i class="${d.today ? 'td' : ''}" style="height:${Math.max(2, d.min / mx * 100)}%"></i><span class="bl">${d.lbl}</span></div>`).join('')}</div></div>
+    <div class="stat hc"><span>${I.flame} Streak</span><div class="big"><b>${st}</b> ${st === 1 ? 'Tag' : 'Tage'}</div>
+      <ul class="wk">${days.map(d => `<li class="${d.act ? 'on' : ''} ${d.today ? 'td' : ''}">${d.name}</li>`).join('')}</ul></div>
+    <div class="stat hc"><span>${I.cards.replace('<svg', '<svg width="14" height="14"')} Heute zu lernen</span><div class="big"><b>${c.due + nl}</b> Karten</div>
+      <div class="hl"><div><b>${c.due}</b><span>fällig</span></div><div><b>${nl}</b><span>neu</span></div><div><b>${dayStat(dayKey()).reviews || 0}</b><span>heute abgefragt</span></div></div>
+      <button class="btn sm" data-go="start" style="margin-top:auto;align-self:flex-start">Zu den Karteikarten</button></div>
+  </div>
+  <div class="shd" style="margin-top:28px"><h2>Weiterlernen</h2><a href="#sets" class="small">Alle Sets</a></div>
+  <div class="tbl">${rows.length ? setRowsOwn(rows) : '<div class="empty">Keine fälligen Karten. Gut gemacht!</div>'}</div>
+  ${recent.length ? `<div class="shd"><h2>Zuletzt abgefragt</h2></div><div class="tbl">${recent.map(x => `<div class="tw" style="grid-template-columns:minmax(0,1fr) auto"><div class="ctitle" data-view="${esc(x.id)}"><span class="ic ${x.content?.type}">${TYPE_IC[x.content?.type || 'standard']}</span><span class="t">${esc(titleOf(x))}</span></div>${statusTag(x)}</div>`).join('')}</div>` : ''}`;
+  $('#wl').onclick = () => startReview({ scope: null, mode: 'sr', label: 'Alle Karten' });
+  main.querySelectorAll('[data-view]').forEach(el => el.onclick = () => viewCard(el.dataset.view));
+  bindSetRows();
+}
+/* Lernzeit messen: zählt, solange die App sichtbar ist und in den letzten 2 Minuten benutzt wurde */
+let lastAct = Date.now(), unsaved = 0;
+['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
+setInterval(() => {
+  if (!S.ready || document.visibilityState !== 'visible' || Date.now() - lastAct > 120000) return;
+  const k = dayKey(); const s = S.stats[k] = S.stats[k] || { reviews: 0, newCards: 0, again: 0, hard: 0, good: 0, easy: 0 };
+  s.seconds = (s.seconds || 0) + 15; unsaved += 15;
+  if (unsaved >= 60) { unsaved = 0; saveStats(k); }
+}, 15000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && unsaved && S.ready) { unsaved = 0; saveStats(dayKey()); } });
+
 function vStart() {
   const all = live(); const c = countsOf(all); const nl = newAllowed(c.nw);
   const rows = flatTree().map(x => ({ s: x.s, c: countsOf(cardsIn(x.s.id, false)) })).filter(x => x.c.due || x.c.nw).sort((a, b) => b.c.due - a.c.due || b.c.nw - a.c.nw);
@@ -630,6 +670,7 @@ function loginScreen(msg = '') {
   S.uid = session.user.id;
   try { await loadAll(); } catch (e) { setStatus('Fehler beim Laden'); main.innerHTML = `<h1>§§ Herrmann</h1><p>Die Karten konnten nicht geladen werden: ${esc(e && e.message || e)}</p>`; return; }
   if (!live().length && !location.hash) location.hash = 'einstellungen';
+  if (!location.hash) history.replaceState(null, '', '#home');
   render();
 })();
 }
