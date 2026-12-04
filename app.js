@@ -262,7 +262,7 @@ function textOf(c) {
 }
 const roman = n => { const m = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let r = ''; for (const [v, s] of m) while (n >= v) { r += s; n -= v; } return r; };
 const letter = n => { let s = ''; n++; while (n > 0) { n--; s = String.fromCharCode(97 + n % 26) + s; n = Math.floor(n / 26); } return s; };
-function numLabel(level, i) { switch (level) { case 1: return letter(i).toUpperCase() + '.'; case 2: return roman(i + 1) + '.'; case 3: return (i + 1) + '.'; case 4: return letter(i) + ')'; case 5: return letter(i).repeat(2) + ')'; case 6: return letter(i).repeat(3) + ')'; case 7: return '(' + (i + 1) + ')'; default: return '(' + letter(i) + ')'; } }
+function numLabel(level, i) { switch (level) { case 1: return letter(i).toUpperCase(); case 2: return roman(i + 1); case 3: return (i + 1) + '.'; case 4: return letter(i); case 5: return letter(i).repeat(2); case 6: return letter(i).repeat(3); case 7: return '(' + (i + 1) + ')'; default: return '(' + letter(i) + ')'; } }
 function flatSteps(steps, out = []) { (steps || []).forEach(s => { out.push(s); flatSteps(s.subSteps, out); }); return out; }
 
 /* ================= Laden & Import ================= */
@@ -313,7 +313,7 @@ function schemaHTML(steps, shown = Infinity, level = 1, ctr = { n: 0 }, animAt =
     if (ctr.n >= shown) return; const idx = ctr.n++;
     const notes = (s.notes || []).filter(n => strip(n)).map(n => `<div class="note rich">${clean(n)}</div>`).join('');
     const sub = s.subSteps && s.subSteps.length ? schemaHTML(s.subSteps, shown, level + 1, ctr, animAt) : '';
-    h += `<div class="st ${level <= 3 ? 'l' + level : 'lx'} ${idx === animAt ? 'anim-in' : ''}"><div class="no">${numLabel(level, i)}</div><div class="bd"><div class="box"><div class="rich">${clean(s.title) || '<span class="muted">(ohne Titel)</span>'}</div></div>${notes}${sub ? `<div class="kids">${sub}</div>` : ''}</div></div>`;
+    h += `<div class="st ${level <= 6 ? 'l' + level : 'lx'} ${idx === animAt ? 'anim-in' : ''}"><div class="no">${numLabel(level, i)}</div><div class="bd"><div class="box"><div class="rich">${clean(s.title) || '<span class="muted">(ohne Titel)</span>'}</div></div>${notes}${sub ? `<div class="kids">${sub}</div>` : ''}</div></div>`;
   });
   return h;
 }
@@ -759,7 +759,7 @@ function editor(id, presetSets = []) {
           <div class="nt">${(s.notes || []).map((n, j) => `<div style="margin-top:8px">${rich('n' + p.replace(/\./g, '_') + '_' + j, n, true, 'Anmerkung …')}</div>`).join('')}</div>
           <div class="row"><button type="button" class="btn sm ghost" data-act="note">${I.plus}Anmerkung</button><button type="button" class="btn sm ghost" data-act="sub">${I.plus}Unterpunkt</button></div>
           ${s.subSteps && s.subSteps.length ? `<div class="kids">${stepHTML(s.subSteps, p, level + 1)}</div>` : ''}</div>`; }).join('');
-        box.innerHTML = `<div class="field"><label for="et">Titel *</label><input type="text" id="et" value="${esc(strip(c.title))}" placeholder="z. B. Schema: § 242 StGB"></div><div class="field"><span class="flabel">Prüfungsschritte *</span><span class="help">Gliederung automatisch: A. → I. → 1. → a) → aa) → aaa)</span>${stepHTML(c.steps, '', 1)}<button type="button" class="btn sm" id="as" style="align-self:flex-start">${I.plus}Prüfungsschritt hinzufügen</button></div>`;
+        box.innerHTML = `<div class="field"><label for="et">Titel *</label><input type="text" id="et" value="${esc(strip(c.title))}" placeholder="z. B. Schema: § 242 StGB"></div><div class="field"><span class="flabel">Prüfungsschritte *</span><span class="help">Gliederung automatisch wie bei Constellatio: A → I → 1. → a → aa → aaa</span>${stepHTML(c.steps, '', 1)}<button type="button" class="btn sm" id="as" style="align-self:flex-start">${I.plus}Prüfungsschritt hinzufügen</button></div>`;
         box.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => {
           collect(); const p = btn.closest('[data-path]').dataset.path; const idx = p.split('.').map(Number); const i = idx[idx.length - 1]; const arr = listAt(idx.slice(0, -1).join('.')); const s = arr[i]; const a = btn.dataset.act;
           if (a === 'up' && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];

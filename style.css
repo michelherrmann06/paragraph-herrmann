@@ -388,14 +388,16 @@ input[type=radio]:checked::before{content:"";width:8px;height:8px;border-radius:
 .st .box{display:flex;overflow:hidden;border-radius:12px;background:var(--brand-soft)}
 .st .box::before{content:"";width:4px;flex:none;background:var(--brand)}
 .st .box>.rich{flex:1;min-width:0;padding:12px 16px}
-.st.l2>.no{color:var(--slate)}
-.st.l2>.bd>.box{background:var(--slate-soft)}
-.st.l2>.bd>.box::before{background:var(--slate-icon)}
-.st.l3>.no,.st.lx>.no{color:var(--fg2)}
-.st.l3>.bd>.box,.st.lx>.bd>.box{background:var(--muted)}
-.st.l3>.bd>.box::before,.st.lx>.bd>.box::before{background:var(--icon)}
+/* Schema-Ebenen wie bei Constellatio: A Marke, I Apricot, 1. Mustard, a Pine, aa Slate, aaa Iris */
+:root{--pine:light-dark(#145637,#9dc2ab);--pine-icon:light-dark(#3a865f,#6aa483);--pine-soft:light-dark(#f2f7f4,#3a865f24);--iris:light-dark(#55357d,#c0adde);--iris-icon:light-dark(#845eb7,#a285ce);--iris-soft:light-dark(#f6f4fb,#845eb724);--mustard:light-dark(#846404,#f4d778);--mustard-icon:light-dark(#a07f00,#e9c64d);--mustard-soft:light-dark(#fdf6dd,#dbb31c24)}
+.st.l2>.no{color:var(--apricot)}.st.l2>.bd>.box{background:var(--apricot-soft)}.st.l2>.bd>.box::before{background:var(--apricot-icon)}
+.st.l3>.no{color:var(--mustard)}.st.l3>.bd>.box{background:var(--mustard-soft)}.st.l3>.bd>.box::before{background:var(--mustard-icon)}
+.st.l4>.no{color:var(--pine)}.st.l4>.bd>.box{background:var(--pine-soft)}.st.l4>.bd>.box::before{background:var(--pine-icon)}
+.st.l5>.no{color:var(--slate)}.st.l5>.bd>.box{background:var(--slate-soft)}.st.l5>.bd>.box::before{background:var(--slate-icon)}
+.st.l6>.no{color:var(--iris)}.st.l6>.bd>.box{background:var(--iris-soft)}.st.l6>.bd>.box::before{background:var(--iris-icon)}
+.st.lx>.no{color:var(--fg2)}.st.lx>.bd>.box{background:var(--muted)}.st.lx>.bd>.box::before{background:var(--icon)}
 .st .note{border:2px dashed var(--apricot-border);border-radius:12px;background:var(--bg);padding:12px 16px}
-.st .kids{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+.st .kids{display:flex;flex-direction:column;gap:12px;margin-top:4px;margin-left:-8px}
 /* Problem */
 .op{border:1px solid var(--border);border-radius:12px;padding:12px 16px}
 .op+.op{margin-top:8px}
