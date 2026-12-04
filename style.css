@@ -558,6 +558,47 @@ input[type=radio]:checked::before{content:"";width:8px;height:8px;border-radius:
 .fbar .sep{width:1px;height:18px;background:var(--border);margin:0 3px}
 @media(max-width:1100px){.bctl{left:auto;right:-6px;top:-14px;z-index:2;background:var(--page);border-radius:999px}.blk-row:has(.cbox)>.bctl{top:8px;right:44px;background:transparent}.g-node{grid-template-columns:minmax(0,1fr) 48px}.g-node .hide{display:none}}
 @media(max-width:900px){.ntitle{font-size:30px}.savest{display:none}}
+
+/* ---------- Claude ---------- */
+.ccard{display:flex;flex-direction:column;gap:16px}
+.cchips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--control);background:var(--card);font-size:14px;line-height:20px;font-weight:500;color:var(--fg);transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease)}
+.chip svg{width:16px;height:16px;color:var(--icon)}
+.chip:hover{background:var(--accent)}
+.chip.on{background:var(--selected);border-color:var(--selected);color:var(--selected-fg)}
+.chip.on svg{color:var(--selected-icon)}
+.cmp{border:1px solid var(--input);border-radius:12px;background:var(--bg);transition:border-color .15s var(--ease)}
+.cmp:focus-within{border-color:var(--input-focus)}
+.cmp textarea{border:0;border-radius:12px 12px 0 0;min-height:96px;padding:12px 14px;background:transparent}
+.cmp textarea:focus,.cmp textarea:hover{border:0}
+.cmpf{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 14px;border-top:1px solid var(--subtle)}
+.cinfo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.g-req{grid-template-columns:minmax(0,1fr) 140px 110px 48px}
+.t2{white-space:pre-wrap;overflow-wrap:anywhere}
+.tag.done{background:var(--clover-soft);color:var(--clover)}
+.tag.done svg{color:var(--clover-icon)}
+.ctab{position:fixed;right:0;top:50%;z-index:40;transform:translateY(-50%);writing-mode:vertical-rl;display:flex;align-items:center;gap:6px;padding:14px 8px;border-radius:12px 0 0 12px;background:var(--primary);color:var(--primary-fg);font-size:13px;font-weight:600;letter-spacing:.3px;box-shadow:var(--sh-xl);transition:right .2s linear,background-color .15s var(--ease)}
+.ctab svg{width:16px;height:16px;transform:rotate(90deg)}
+.ctab:hover{background:var(--primary-hover)}
+.app.cp-open~.ctab,.app.cp-open+.ctab{right:380px}
+.cpanel{position:fixed;top:0;right:0;bottom:0;z-index:35;width:380px;background:var(--card);border-left:1px solid var(--border);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .2s linear;visibility:hidden}
+.app.cp-open .cpanel{transform:none;visibility:visible}
+.app.cp-open main{margin-right:380px}
+main{transition:margin-right .2s linear}
+.cph{display:flex;align-items:center;gap:10px;padding:20px 12px 12px 20px}
+.cph .ic{background:var(--selected);color:var(--selected-icon)}
+.cph b{flex:1;font:600 16px/24px var(--sans)}
+.cpb{flex:1;overflow:auto;padding:4px 20px 24px;display:flex;flex-direction:column;gap:16px}
+.ctxrow{display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;cursor:pointer}
+.ctxrow .tag{margin-left:auto;flex:0 1 auto;min-width:0;max-width:170px;overflow:hidden;text-overflow:ellipsis;display:block;line-height:20px}
+.qa{display:flex;flex-direction:column;gap:6px}
+.qab{display:flex;align-items:flex-start;gap:8px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--card);text-align:left;font-size:14px;line-height:20px;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.qab svg{width:16px;height:16px;margin-top:2px;color:var(--selected-icon)}
+.qab:hover{background:var(--card-hover);border-color:var(--control)}
+.app.cp-open~.ctab svg{transform:rotate(90deg)}
+@media(max-width:600px){.cpanel{width:100vw}.app.cp-open~.ctab{display:none}}
+.cpanel .cchips .chip{height:28px;padding:0 10px;font-size:13px}
+@media(max-width:1100px){.app.cp-open main{margin-right:0}.cpanel{box-shadow:var(--sh-xl);width:min(380px,100vw)}.app.cp-open~.ctab{right:min(380px,100vw)}.g-req{grid-template-columns:minmax(0,1fr) 110px 48px}.g-req .hide{display:none}}
 @media(max-width:1100px){.hgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g-set,.g-set.ck{grid-template-columns:minmax(0,1fr) auto}.g-set.ck{grid-template-columns:16px minmax(0,1fr) auto}.g-set .hide{display:none}}
 @media(max-width:900px){
   .hgrid{grid-template-columns:minmax(0,1fr)}

@@ -181,12 +181,13 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const pops = $$('.pop:not(.out)'); if (pops.length) { e.preventDefault(); pops.at(-1)._close(); return; }
   const sh = $('.sheet:not(.out)'); if (sh) { e.preventDefault(); sh._close(); return; }
-  const dl = $$('.dlg:not(.out)').at(-1); if (dl) { e.preventDefault(); dl._close(); }
+  const dl = $$('.dlg:not(.out)').at(-1); if (dl) { e.preventDefault(); dl._close(); return; }
+  if (appEl.classList.contains('cp-open') && typeof toggleCPanel === 'function') { e.preventDefault(); toggleCPanel(false); }
 });
 const anyOverlay = () => !!(layer.querySelector('.dlg:not(.out),.sheet:not(.out)') || $('.pop:not(.out)'));
 
 /* ================= Zustand & Speichern ================= */
-const S = { db: null, uid: null, imgUrls: {}, sets: new Map(), cards: new Map(), settings: { newPerDay: 0, retention: 0.9, favorites: [] }, stats: {}, ready: false, open: new Set(), sel: new Set(), ssel: new Set(), kf: { q: '', sort: 'updated', page: 0, types: new Set(), statuses: new Set(), tags: new Set() }, sf: { id: null, q: '', page: 0, sort: 'updated' }, setsF: { q: '', sort: 'updated', page: 0 }, nodes: new Map(), copen: new Set() };
+const S = { db: null, uid: null, imgUrls: {}, sets: new Map(), cards: new Map(), settings: { newPerDay: 0, retention: 0.9, favorites: [] }, stats: {}, ready: false, open: new Set(), sel: new Set(), ssel: new Set(), kf: { q: '', sort: 'updated', page: 0, types: new Set(), statuses: new Set(), tags: new Set() }, sf: { id: null, q: '', page: 0, sort: 'updated' }, setsF: { q: '', sort: 'updated', page: 0 }, nodes: new Map(), copen: new Set(), reqs: new Map() };
 let review = null;
 const setStatus = t => { const el = $('#status'); if (el) el.textContent = t; S.statusText = t; };
 let wq = Promise.resolve();
@@ -278,6 +279,7 @@ async function loadAll() {
   }
   const st = await S.db.from('settings').select('data').maybeSingle(); if (st.data) Object.assign(S.settings, st.data.data);
   const cn = await S.db.from('case_nodes').select('*'); S.nodes.clear(); if (!cn.error) (cn.data || []).forEach(r => S.nodes.set(r.id, nodeFrom(r)));
+  const cr = await S.db.from('claude_requests').select('*'); S.reqs.clear(); if (!cr.error) (cr.data || []).forEach(r => S.reqs.set(r.id, reqFrom(r)));
   const stats = await S.db.from('stats').select('day,data'); (stats.data || []).forEach(r => { S.stats[r.day] = { ...r.data }; });
   await loadImages();
   S.ready = true; setStatus('');
@@ -330,7 +332,7 @@ function statusTag(c) { if (c.deletedAt) return '<span class="tag">Gelöscht</sp
 const moodChip = c => { const g = c.srs?.last_rating; return g ? `<span class="mood m${g}" role="img" aria-label="${MOOD[g]}" data-tip="${MOOD[g]}">${I['mood' + g]}</span>` : ''; };
 
 /* ================= Seitenleiste ================= */
-function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; if (h.startsWith('fall-')) return { v: 'fall', id: h.slice(5) }; return { v: ['home', 'start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen', 'faelle'].includes(h) ? h : 'home' }; }
+function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; if (h.startsWith('fall-')) return { v: 'fall', id: h.slice(5) }; return { v: ['home', 'start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen', 'faelle', 'claude'].includes(h) ? h : 'home' }; }
 function setCollapsed(v) { appEl.classList.toggle('collapsed', v); try { localStorage.setItem('pheSide', v ? '0' : '1'); } catch (e) {} hideTip(); }
 try { if (localStorage.getItem('pheSide') === '0' && innerWidth > 900) appEl.classList.add('collapsed'); } catch (e) {}
 function treeNode(s, active) {
@@ -355,12 +357,12 @@ function drawSide() {
   const ri = (v, on, ic, lbl, extra = '') => `<button class="ri ${on ? 'on' : ''}" data-go="${v}" ${extra}>${ic}<span>${lbl}</span></button>`;
   const sk = w => `<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px"><span class="sk" style="width:16px;height:16px;border-radius:4px"></span><span class="sk" style="height:12px;width:${w}%"></span></div>`;
   $('#rail').innerHTML = `<button class="logo" data-go="home" aria-label="Zur Übersicht" data-tip="Übersicht">§§</button>
-    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', !inCases && ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten')}${ri('faelle', inCases, I.gavel, 'Fälle')}
+    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', !inCases && ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten')}${ri('faelle', inCases, I.gavel, 'Fälle')}${ri('claude', r.v === 'claude', I.sparkles, 'Claude')}
     <span class="grow"></span>${ri('einstellungen', r.v === 'einstellungen', I.gear, '', 'aria-label="Einstellungen" data-tip="Einstellungen" style="min-height:36px"')}<div class="me" title="Michel Herrmann">MH</div>`;
   if (inCases && ready) return drawCaseSide(r);
   side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
   <div class="scroll">
-    <div class="grp">${nav('home', I.home, 'Übersicht').replace('class="nv', 'class="nv mob')}${nav('faelle', I.gavel, 'Fälle').replace('class="nv', 'class="nv mob')}${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
+    <div class="grp">${nav('home', I.home, 'Übersicht').replace('class="nv', 'class="nv mob')}${nav('faelle', I.gavel, 'Fälle').replace('class="nv', 'class="nv mob')}${nav('claude', I.sparkles, 'Claude').replace('class="nv', 'class="nv mob')}${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
     <div class="grp"><div class="lb"><span>Favoriten</span></div>${!ready ? sk(70) + sk(55) : favs.length ? `<ul class="tree">${favs.map(id => `<li><button class="nv ${id === active ? 'on' : ''}" data-open="${esc(id)}" title="${esc(pathOf(id))}">${I.star.replace('<svg', '<svg style="color:#dbb31c;fill:#dbb31c"')}<span>${esc(S.sets.get(id).name)}</span></button></li>`).join('')}</ul>` : '<p class="hint">Markiere ein Set mit dem Stern.</p>'}</div>
     <div class="grp"><div class="lb"><span>Sets</span><button id="sx" aria-label="Alle aufklappen" data-tip="${S.open.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="sn" aria-label="Set erstellen" data-tip="Set erstellen">${I.plus}</button></div>${!ready ? sk(70) + sk(50) + sk(60) : `<ul class="tree">${kids(null).map(s => treeNode(s, active)).join('')}</ul>` + (S.sets.size ? '' : '<p class="hint">Noch keine Sets.</p>')}</div>
   </div>
@@ -395,11 +397,11 @@ function render() {
   if (!S.db) { main.innerHTML = topbar('', '§§ Herrmann', 'Die Datenbank ist nicht erreichbar. Bitte Internetverbindung prüfen und die Seite neu laden.'); bindTop(); return; }
   if (!S.ready) return;
   closePops(); drawSide(); if (review) return drawReview();
-  const r = route(); appEl.classList.toggle('noside', r.v === 'home'); S.sel.clear(); S.ssel.clear();
+  const r = route(); appEl.classList.toggle('noside', r.v === 'home' || r.v === 'claude'); S.sel.clear(); S.ssel.clear();
   if (r.v === 'set') { if (S.sets.has(r.id)) vSet(r.id); else go('sets'); }
   else if (r.v === 'fall') { if (S.nodes.has(r.id)) vNode(r.id); else go('faelle'); }
   else if (r.v === 'wiederholen') startReview({ scope: null, mode: 'sr', label: 'Alle Karten' });
-  else ({ home: vHome, start: vStart, karten: vKarten, sets: vSets, papierkorb: vTrash, einstellungen: vSettings, faelle: vCases })[r.v]();
+  else ({ home: vHome, start: vStart, karten: vKarten, sets: vSets, papierkorb: vTrash, einstellungen: vSettings, faelle: vCases, claude: vClaude })[r.v]();
   bindTop();
 }
 
@@ -630,9 +632,10 @@ function vSettings() {
       <button class="btn pri" id="sv" style="align-self:flex-start">Speichern</button></div>
     <div class="stat"><h3>Bestand</h3><p class="small">${all.length} Karten in ${S.sets.size} Sets</p><p class="small muted" style="margin-top:-12px">${ty.standard} Standard, ${ty.schema} Schema, ${ty.problem} Problem</p>
       <h3>Import aus Constellatio</h3><p class="small muted">Wähle die Datei karten.json und die Bilder aus dem Ordner „bilder“ (Vault › Projekte › Lern-App › Import). Vorhandenes wird übersprungen.</p><div id="imp"><label class="btn sm" style="cursor:pointer">${I.upload}Dateien auswählen<input type="file" id="imf" multiple accept=".json,image/*" style="display:none"></label></div></div>
+    <div class="stat"><h3>Claude</h3><p class="small">Wo sich Claude öffnet, wenn du links „Claude“ oder rechts die Claude-Leiste (Strg + J) benutzt.</p>${targetSeg()}</div>
     <div class="stat"><h3>Karten von Claude</h3><p class="small">Claude kann direkt in diese Kartei schreiben. Sag im Chat zum Beispiel: „Erstell mir 10 Karten zu § 823 BGB im Set Deliktsrecht.“ Danach die Seite neu laden.</p><button class="btn sm" id="lo" style="align-self:flex-start">${I.logout}Abmelden</button></div></div>`;
   $('#sv').onclick = async () => { S.settings.newPerDay = Math.max(0, parseInt($('#npd').value, 10) || 0); S.settings.retention = parseFloat($('#ret').value) || 0.9; await saveSettings(); toast('Gespeichert'); drawSide(); };
-  $('#lo').onclick = async () => { await S.db.auth.signOut(); location.reload(); };
+  $('#lo').onclick = async () => { await S.db.auth.signOut(); location.reload(); }; bindTarget(main);
   $('#imf').onchange = e => runImport($('#imp'), e.target.files);
   main.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { setTheme(b.dataset.th); main.querySelectorAll('[data-th]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); });
 }
@@ -854,7 +857,7 @@ function drawReview() {
     <div class="actbar">${bar}</div>
     <textarea id="ans" placeholder="Platz für deine Überlegungen, bevor du dir die Lösung anzeigen lässt." aria-label="Deine Überlegungen">${esc(r.answer)}</textarea></div>`;
   const bar$ = main.querySelector('.prog i'); requestAnimationFrame(() => requestAnimationFrame(() => { if (bar$) bar$.style.transform = `translateX(-${100 - pct}%)`; })); r.pct = pct;
-  bindTop(); r.anim = null;
+  bindTop(); r.anim = null; if (appEl.classList.contains('cp-open')) drawCPanel();
   $('#ex').onclick = () => { const d = r.done; review = null; render(); if (d) toast(`${plural(d, 'Karte', 'Karten')} abgefragt, Fortschritt gespeichert`); };
   $('#ed').onclick = () => editor(c.id); $('#inf').onclick = () => cardInfo(c.id);
   const reveal = () => { if (t === 'schema' && steps.length) { r.phase = 'steps'; r.shown = 1; r.anim = 'step'; if (r.mode !== 'sr' && steps.length === 1) r.phase = 'back'; } else { r.phase = 'back'; r.anim = 'back'; } drawReview(); };
@@ -922,7 +925,7 @@ function drawCaseSide(r) {
   const recent = [...S.nodes.values()].filter(n => n.kind === 'page').sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 3);
   side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
   <div class="scroll">
-    <div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht</span></button><button class="nv mob" data-go="start">${I.cardsNav}<span>Karteikarten</span></button><button class="nv ${r.v === 'faelle' ? 'on' : ''}" data-go="faelle">${I.gavel}<span>Alle Fälle</span></button><button class="nv" id="cnp">${I.plus}<span>Neue Seite</span></button></div>
+    <div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht</span></button><button class="nv mob" data-go="start">${I.cardsNav}<span>Karteikarten</span></button><button class="nv mob" data-go="claude">${I.sparkles}<span>Claude</span></button><button class="nv ${r.v === 'faelle' ? 'on' : ''}" data-go="faelle">${I.gavel}<span>Alle Fälle</span></button><button class="nv" id="cnp">${I.plus}<span>Neue Seite</span></button></div>
     <div class="grp"><div class="lb"><span>Zuletzt bearbeitet</span></div>${recent.length ? `<ul class="tree">${recent.map(n => `<li><button class="nv ${n.id === active ? 'on' : ''}" data-node="${esc(n.id)}">${I.fileText}<span>${esc(ntitle(n))}</span></button></li>`).join('')}</ul>` : '<p class="hint">Noch keine Seiten.</p>'}</div>
     <div class="grp"><div class="lb"><span>Ordner</span><button id="cx" aria-label="Alle aufklappen" data-tip="${S.copen.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="cnf" aria-label="Ordner erstellen" data-tip="Ordner erstellen">${I.plus}</button></div>${nkids(null).length ? `<ul class="tree">${nkids(null).map(n => caseTreeNode(n, active)).join('')}</ul>` : '<p class="hint">Lege deinen ersten Ordner an, zum Beispiel „Zivilrecht“.</p>'}</div>
   </div>
@@ -1095,6 +1098,126 @@ document.addEventListener('selectionchange', () => {
 function vNode(id) { const n = S.nodes.get(id); if (n.kind === 'folder') folderView(id); else pageView(id); }
 function vCases() { folderView(null); }
 
+/* ================= Claude in der App (kostenlos: öffnet Claude mit fertigem Text) ================= */
+const reqFrom = r => ({ id: r.id, text: r.text || '', context: r.context || '', status: r.status || 'offen', answer: r.answer || '', createdAt: r.created_at, doneAt: r.done_at });
+function saveReq(q) { S.reqs.set(q.id, q); return write(() => ok(S.db.from('claude_requests').upsert({ id: q.id, text: q.text, context: q.context || null, status: q.status, answer: q.answer || null, created_at: q.createdAt, done_at: q.doneAt || null }))); }
+function delReq(id) { S.reqs.delete(id); return write(() => ok(S.db.from('claude_requests').delete().eq('id', id))); }
+const claudeTarget = () => { try { return localStorage.getItem('pheClaude') || 'desktop'; } catch (e) { return 'desktop'; } };
+const setClaudeTarget = v => { try { localStorage.setItem('pheClaude', v); } catch (e) {} };
+const MODES = [
+  { k: 'frage', label: 'Frage stellen', icon: () => I.std, ph: 'Was möchtest du wissen? Zum Beispiel: Erkläre mir den Unterschied zwischen § 932 und § 935 BGB.' },
+  { k: 'karten', label: 'Karten erstellen', icon: () => I.cardsNav, ph: 'Zum Beispiel: Erstelle 8 Karten zu § 823 I BGB im Set „Deliktsrecht“, davon 2 Schemata und 1 Problemkarte.' },
+  { k: 'faelle', label: 'Fälle und Ordner', icon: () => I.gavel, ph: 'Zum Beispiel: Lege im Ordner „Zivilrecht“ einen Übungsfall zur Anfechtung an, mit Sachverhalt, Fallfrage, Lösungsskizze und Lösung.' },
+  { k: 'website', label: 'Website ändern', icon: () => I.pen, ph: 'Zum Beispiel: Auf der Startseite soll zusätzlich angezeigt werden, wie viele Fälle ich diese Woche bearbeitet habe.' },
+];
+function appBrief() {
+  return `Ich nutze meine eigene Lern-App „§§ Herrmann“ (https://michelherrmann06.github.io/paragraph-herrmann/). Die Daten liegen in Supabase, Projekt-ID xgufigatwredchknozyd, meine user_id ist ${S.uid}. Lege Daten direkt über den Supabase-Connector an (execute_sql) und setze bei jedem INSERT user_id = '${S.uid}' und id = gen_random_uuid()::text.
+Tabellen:
+- sets(id, user_id, name, parent_id, position) – Sets mit Untersets.
+- cards(id, user_id, type, content jsonb, set_ids text[], images text[], tags text[], srs jsonb NULL, created_at, updated_at) – neue Karten mit srs = NULL. Formate von content (Texte als einfaches HTML, z. B. <p>…</p>):
+  standard: {"type":"standard","question":"…","answer":"…"}
+  schema: {"type":"schema","title":"Schema: …","steps":[{"title":"…","notes":["…"],"subSteps":[…]}]} (Ebenen werden automatisch A → I → 1. → a → aa → aaa nummeriert, also keine Nummern in die Titel schreiben)
+  problem: {"type":"problem","problem":"…","opinions":[{"title":"h. M.","content":"…","highlight":true}],"case":"…","solution":"…"}
+- case_nodes(id, user_id, parent_id, kind 'folder'|'page', title, content jsonb, position) – Ordner und Fall-Seiten. Seiteninhalt: {"blocks":[{"id":"…","type":"box","kind":"sachverhalt","html":"…","q":"Fallfrage"},{"id":"…","type":"text","html":"…"},{"id":"…","type":"box","kind":"skizze","html":"…"},{"id":"…","type":"box","kind":"loesung","html":"…"}]}; weitere Kästen: "hinweis".
+- claude_requests(id, user_id, text, context, status 'offen'|'erledigt', answer) – Aufträge für Änderungen an der Website.
+Schreibe juristisch sauber (deutsches Recht, Gutachtenstil wo passend). Sag mir am Ende kurz, was du angelegt hast; ich lade die App dann neu.`;
+}
+function pageContext() {
+  const r = route(); const lines = [];
+  if (review && review.cur) { const c = review.cur; lines.push(`Ich frage gerade die Karte „${titleOf(c)}“ ab (Typ ${TYPE_LBL[c.content?.type || 'standard']}, Set: ${(c.setIds || []).filter(x => S.sets.has(x)).map(pathOf).join('; ') || 'ohne Set'}).`); lines.push('Inhalt der Karte: ' + cardText(c)); const a = $('#ans')?.value?.trim(); if (a) lines.push('Meine eigenen Überlegungen dazu: ' + a); }
+  else if (r.v === 'set' && S.sets.has(r.id)) { const own = cardsIn(r.id, false); lines.push(`Ich bin im Set „${pathOf(r.id)}“ (sets.id = ${r.id}; ${own.length} Karten direkt darin, Untersets: ${kids(r.id).map(s => s.name).join(', ') || 'keine'}).`); if (own.length) lines.push('Karten darin (Titel): ' + own.slice(0, 40).map(titleOf).join(' | ')); }
+  else if (r.v === 'fall' && S.nodes.has(r.id)) { flushPage(); const n = S.nodes.get(r.id); if (n.kind === 'folder') lines.push(`Ich bin im Fälle-Ordner „${ntitle(n)}“ (Pfad: ${[...nanc(n.id), n].map(ntitle).join(' › ')}).`); else { lines.push(`Ich bearbeite die Fall-Seite „${ntitle(n)}“ (Ordner: ${nanc(n.id).map(ntitle).join(' › ') || 'oberste Ebene'}, case_nodes.id = ${n.id}).`); (n.content?.blocks || []).forEach(b => { const t = strip(b.html); const lbl = b.type === 'box' ? (BOX[b.kind]?.label || 'Kasten') : 'Text'; if (t) lines.push(`${lbl}: ${t}`); if (b.kind === 'sachverhalt' && strip(b.q)) lines.push('Fallfrage: ' + strip(b.q)); }); } }
+  else if (r.v === 'karten') lines.push('Ich bin in „Meine Karten“.');
+  return lines.join('\n').slice(0, 6000);
+}
+function cardText(c) { const x = c.content || {}; if (x.type === 'schema') return `${strip(x.title)} – Prüfungsschritte: ${flatSteps(x.steps).map(s => strip(s.title)).filter(Boolean).join('; ')}`; if (x.type === 'problem') return `Problem: ${strip(x.problem)}. Meinungen: ${(x.opinions || []).map(o => `${strip(o.title)}: ${strip(o.content)}`).join(' / ')}${strip(x.solution) ? '. Stellungnahme: ' + strip(x.solution) : ''}`; return `Frage: ${strip(x.question)} – Antwort: ${strip(x.answer)}`; }
+function buildPrompt(mode, text, ctx) {
+  const head = { frage: 'Ich habe eine Frage zu meinem Jurastudium.', karten: 'Bitte erstelle Karteikarten in meiner Lern-App.', faelle: 'Bitte lege Fälle bzw. Ordner im Bereich „Fälle“ meiner Lern-App an.', website: 'Ich möchte meine Lern-App ändern.' }[mode] || '';
+  const brief = mode === 'frage' ? '' : `\n\n---\n${appBrief()}`; const room = Math.max(1500, 9000 - brief.length - head.length);
+  const t = text.trim().slice(0, room); const c = ctx ? ctx.slice(0, Math.max(0, room - t.length - 30)) : '';
+  return `${head}\n\n${t}${c ? `\n\nKontext aus der App:\n${c}` : ''}${brief}`;
+}
+function openClaude(prompt) {
+  const q = encodeURIComponent(prompt); const desk = claudeTarget() === 'desktop';
+  try { navigator.clipboard?.writeText(prompt).catch(() => {}); } catch (e) {}
+  if (desk) { const a = document.createElement('a'); a.href = 'claude://claude.ai/new?q=' + q; document.body.append(a); a.click(); a.remove(); toast('Claude-App wird geöffnet. Der Text ist auch in der Zwischenablage.'); }
+  else { window.open('https://claude.ai/new?q=' + q, '_blank', 'noopener'); toast('Claude wird in einem neuen Tab geöffnet.'); }
+}
+async function sendToClaude(mode, text, ctx) {
+  if (!text.trim()) return false;
+  if (mode === 'website') { const q = { id: uid(), text: text.trim(), context: ctx || '', status: 'offen', createdAt: new Date().toISOString() }; await saveReq(q); toast('Auftrag gespeichert. Schreib Claude im Chat „Aufträge abarbeiten“.'); if (route().v === 'claude') vClaude(); return true; }
+  openClaude(buildPrompt(mode, text, ctx)); return true;
+}
+const targetSeg = () => `<div class="seg" role="radiogroup" aria-label="Claude öffnen in">${[['desktop', 'Desktop-App'], ['browser', 'Browser']].map(([k, l]) => `<button data-tgt="${k}" role="radio" aria-checked="${claudeTarget() === k}" class="${claudeTarget() === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+function bindTarget(root) { root.querySelectorAll('[data-tgt]').forEach(b => b.onclick = () => { setClaudeTarget(b.dataset.tgt); $$('[data-tgt]').forEach(x => { x.classList.toggle('on', x.dataset.tgt === b.dataset.tgt); x.setAttribute('aria-checked', x.dataset.tgt === b.dataset.tgt); }); }); }
+function composerHTML(id, mode, compact = false) {
+  const m = MODES.find(x => x.k === mode) || MODES[0];
+  return `<div class="cchips" role="radiogroup" aria-label="Art der Anfrage">${MODES.map(x => `<button class="chip ${x.k === m.k ? 'on' : ''}" data-mode="${x.k}" role="radio" aria-checked="${x.k === m.k}">${x.icon()}${x.label}</button>`).join('')}</div>
+  <div class="cmp"><textarea id="${id}" rows="${compact ? 4 : 5}" placeholder="${esc(m.ph)}" aria-label="Nachricht an Claude"></textarea><div class="cmpf"><span class="small muted">${m.k === 'website' ? 'Wird als Auftrag gespeichert.' : 'Strg + Enter zum Senden'}</span><button class="btn pri sm" data-send>${m.k === 'website' ? I.plus + 'Auftrag speichern' : I.sparkles + 'In Claude öffnen'}</button></div></div>`;
+}
+function bindComposer(root, id, getMode, setMode, ctxFn, after) {
+  root.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  const ta = root.querySelector('#' + id); const send = async () => { const ok_ = await sendToClaude(getMode(), ta.value, ctxFn()); if (ok_) { ta.value = ''; after && after(); } };
+  root.querySelector('[data-send]').onclick = send; ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } };
+}
+/* Seite „Claude“ */
+function vClaude() {
+  const list = [...S.reqs.values()].sort((a, b) => (a.status === b.status ? 0 : a.status === 'offen' ? -1 : 1) || (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const open = list.filter(q => q.status === 'offen').length;
+  main.innerHTML = topbar('Claude', 'Claude fragen', 'Stell Fragen, lass Karten oder Fälle anlegen oder gib Aufträge für die Website. Claude öffnet sich mit deiner Nachricht schon ausgefüllt.', '')
+  + `<div class="blk"><div class="stat ccard">${composerHTML('cq', S.cmode || 'frage')}</div>
+    <div class="cinfo"><span class="small muted">Claude öffnen in</span>${targetSeg()}</div></div>
+  <div class="blk"><div class="shd"><h2>Aufträge für die Website</h2>${open ? `<span class="tag due">${plural(open, 'offen', 'offen')}</span>` : ''}</div>
+  <div class="tbl">${list.length ? `<div class="th g-req"><span>Auftrag</span><span class="hide">Erstellt</span><span>Status</span><span></span></div>${list.map(q => `<div class="tw g-req"><div style="min-width:0"><div class="t2">${esc(q.text)}</div>${q.answer ? `<div class="small muted" style="margin-top:4px">${esc(q.answer)}</div>` : ''}</div><span class="small muted hide">${fmtWhen(q.createdAt)}</span><span>${q.status === 'erledigt' ? `<span class="tag done">${I.check}Erledigt</span>` : `<span class="tag due">${I.clock}Offen</span>`}</span><div class="acts"><button class="iconbtn" data-rmenu="${esc(q.id)}" aria-label="Weitere Aktionen">${I.dots}</button></div></div>`).join('')}`
+  : `<div class="empty"><span class="ic lg">${I.sparkles}</span><h3>Noch keine Aufträge</h3><p>Wähle oben „Website ändern“ und beschreibe, was an der App anders werden soll. Ich arbeite die Liste ab, wenn du mir im Chat „Aufträge abarbeiten“ schreibst.</p></div>`}</div></div>`;
+  bindComposer(main, 'cq', () => S.cmode || 'frage', m => { S.cmode = m; const v = $('#cq').value; vClaude(); bindTop(); $('#cq').value = v; $('#cq').focus(); }, () => '', null);
+  bindTarget(main);
+  main.querySelectorAll('[data-rmenu]').forEach(b => b.onclick = () => { const q = S.reqs.get(b.dataset.rmenu); popMenu(b, [
+    q.status === 'offen' ? { label: 'Als erledigt markieren', icon: I.check, act: async () => { q.status = 'erledigt'; q.doneAt = new Date().toISOString(); await saveReq(q); vClaude(); bindTop(); } } : { label: 'Wieder öffnen', icon: I.restore, act: async () => { q.status = 'offen'; q.doneAt = null; await saveReq(q); vClaude(); bindTop(); } },
+    { label: 'In Claude öffnen', icon: I.sparkles, act: () => openClaude(buildPrompt('website', q.text, q.context)) },
+    { sep: 1 }, { label: 'Löschen', icon: I.trash, danger: true, act: async () => { if (await ask('Auftrag löschen?', 'Der Auftrag wird aus der Liste entfernt.', 'Löschen', true)) { await delReq(q.id); vClaude(); bindTop(); } } }]); });
+  setTimeout(() => $('#cq')?.focus(), 30);
+}
+/* Rechte Leiste */
+function quickActions() {
+  const r = route();
+  if (review && review.cur) return [['Erkläre mir diese Karte verständlich, mit Beispiel.', 'frage'], ['Prüfe meine Überlegungen zu dieser Karte und sag mir, was fehlt.', 'frage'], ['Erstelle 3 weitere Karten zu diesem Thema im selben Set.', 'karten']];
+  if (r.v === 'fall' && S.nodes.get(r.id)?.kind === 'page') return [['Prüfe meine Lösungsskizze und sag mir, was fehlt oder falsch ist.', 'frage'], ['Schreib mir eine Musterlösung im Gutachtenstil.', 'frage'], ['Erstelle Karteikarten aus diesem Fall (Probleme als Problemkarten).', 'karten']];
+  if (r.v === 'set') return [['Erstelle 5 weitere Karten für dieses Set.', 'karten'], ['Welche wichtigen Themen fehlen in diesem Set noch?', 'frage']];
+  if (['faelle', 'fall'].includes(r.v)) return [['Lege mir einen neuen Übungsfall in diesem Ordner an.', 'faelle']];
+  return [['Erkläre mir ein Thema.', 'frage'], ['Erstelle Karten zu einem Thema.', 'karten']];
+}
+function ctxLabel() { const r = route(); if (review && review.cur) return 'Karte: ' + titleOf(review.cur); if (r.v === 'fall' && S.nodes.has(r.id)) return (S.nodes.get(r.id).kind === 'folder' ? 'Ordner: ' : 'Fall: ') + ($('#ptitle')?.innerText.trim() || ntitle(S.nodes.get(r.id))); if (r.v === 'set' && S.sets.has(r.id)) return 'Set: ' + S.sets.get(r.id).name; return ''; }
+function drawCPanel() {
+  const p = $('#cpanel'); if (!p) return; const mode = S.pmode || 'frage'; const cl = ctxLabel(); const draft = $('#cpq')?.value || '';
+  p.innerHTML = `<div class="cph"><span class="ic">${I.sparkles}</span><b>Claude</b><button class="iconbtn" id="cpx" aria-label="Claude-Leiste schließen" data-tip="Schließen">${I.x}</button></div>
+  <div class="cpb">${cl ? `<label class="ctxrow"><input type="checkbox" id="cpctx" ${S.pctx !== false ? 'checked' : ''}><span>Kontext mitschicken</span><span class="tag" title="${esc(cl)}">${esc(cl.length > 34 ? cl.slice(0, 33) + '…' : cl)}</span></label>` : ''}
+    <div class="qa">${quickActions().map(([t, m], i) => `<button class="qab" data-qa="${i}">${I.sparkles}<span>${esc(t)}</span></button>`).join('')}</div>
+    ${composerHTML('cpq', mode, true)}
+    <div class="cinfo">${targetSeg()}</div>
+    <p class="small muted">Claude öffnet sich mit deiner Nachricht. Karten, Ordner und Fälle legt er direkt in deiner App an; danach die Seite neu laden.</p></div>`;
+  $('#cpq').value = draft;
+  $('#cpx').onclick = () => toggleCPanel(false);
+  const ctx = () => ($('#cpctx') && !$('#cpctx').checked ? '' : pageContext());
+  const cb = $('#cpctx'); if (cb) cb.onchange = () => { S.pctx = cb.checked; };
+  bindComposer(p, 'cpq', () => S.pmode || 'frage', m => { S.pmode = m; drawCPanel(); $('#cpq').focus(); }, ctx, null);
+  bindTarget(p);
+  const qa = quickActions(); p.querySelectorAll('[data-qa]').forEach(b => b.onclick = () => { const [t, m] = qa[+b.dataset.qa]; sendToClaude(m, t, ctx()); });
+}
+function toggleCPanel(open = !appEl.classList.contains('cp-open')) {
+  appEl.classList.toggle('cp-open', open); try { localStorage.setItem('pheCP', open ? '1' : '0'); } catch (e) {}
+  $('#ctab')?.setAttribute('aria-expanded', open); if (open) { drawCPanel(); setTimeout(() => $('#cpq')?.focus(), 220); }
+}
+function initCPanel() {
+  if ($('#cpanel')) return;
+  const p = document.createElement('aside'); p.id = 'cpanel'; p.className = 'cpanel'; p.setAttribute('aria-label', 'Claude');
+  const t = document.createElement('button'); t.id = 'ctab'; t.className = 'ctab'; t.setAttribute('aria-expanded', 'false'); t.setAttribute('aria-controls', 'cpanel'); t.innerHTML = `${I.sparkles}<span>Claude</span>`; t.onclick = () => toggleCPanel();
+  appEl.append(p); document.body.append(t);
+  try { if (localStorage.getItem('pheCP') === '1' && innerWidth > 1100) toggleCPanel(true); } catch (e) {}
+}
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j' && S.ready) { e.preventDefault(); toggleCPanel(); } });
+window.addEventListener('hashchange', () => { if (appEl.classList.contains('cp-open')) setTimeout(drawCPanel, 50); });
+
 /* ================= Anmeldung & Start ================= */
 function loginScreen(msg = '') {
   appEl.style.display = 'none';
@@ -1119,6 +1242,7 @@ function loginScreen(msg = '') {
   if (!session) return loginScreen();
   S.uid = session.user.id;
   try { await loadAll(); } catch (e) { setStatus('Fehler beim Laden'); main.innerHTML = topbar('', '§§ Herrmann', 'Die Karten konnten nicht geladen werden: ' + esc(e && e.message || e)); bindTop(); return; }
+  initCPanel();
   if (!live().length && !location.hash) location.hash = 'einstellungen';
   if (!location.hash) history.replaceState(null, '', '#home');
   render();
