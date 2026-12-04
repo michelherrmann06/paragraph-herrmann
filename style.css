@@ -375,6 +375,7 @@ input[type=radio]:checked::before{content:"";width:8px;height:8px;border-radius:
 .rich ul,.rich ol{margin:.25em 0 .6em;padding-left:1.4em}
 .rich h1{font:700 22px/1.4 var(--serif);margin:.4em 0}.rich h2{font:700 19px/1.4 var(--serif);margin:.4em 0}.rich h3{font:600 17px/1.4 var(--sans);margin:.4em 0}
 .rich img{max-width:100%;border-radius:12px}
+.rich table{border-collapse:collapse;width:100%;margin:.5em 0;font-size:15px}.rich th,.rich td{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top}.rich th{background:var(--muted);font-weight:600}
 .rich mark{background:var(--apricot-muted);color:inherit;border-radius:2px}
 .q{font:400 24px/34.8px var(--serif);text-align:left}
 .q.rich{font-family:var(--serif);font-size:24px;line-height:34.8px}
@@ -539,6 +540,11 @@ input[type=radio]:checked::before{content:"";width:8px;height:8px;border-radius:
 .k-loesung .ci{background:var(--clover-muted);color:var(--clover-icon)}
 .k-loesung header[data-fold]:hover{background:var(--clover-muted)}
 .k-hinweis{background:var(--mustard-soft);border-color:var(--mustard-border)}
+.k-kern{border-left:4px solid var(--brand);background:var(--brand-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 35%,transparent)}:root.t-dark .k-kern{border-left-color:#7f9fd6;background:color-mix(in srgb,#7f9fd6 14%,transparent)}@media (prefers-color-scheme:dark){:root:not(.t-light) .k-kern{border-left-color:#7f9fd6;background:color-mix(in srgb,#7f9fd6 14%,transparent)}}.k-kern .ci{background:var(--selected);color:var(--selected-icon)}
+.k-definition{background:var(--mustard-soft);border-color:var(--mustard-border);border-left:4px solid var(--mustard-icon)}.k-definition .ci{background:var(--mustard-border);color:var(--mustard)}
+.k-beispiel{background:light-dark(#f3f5fd,#576fbe24);border-color:light-dark(#c9d4fb,#a4b5eb59)}.k-beispiel .ci{background:light-dark(#e3e9fd,#576fbe3d);color:light-dark(#405494,#a4b5eb)}
+.k-streit{background:var(--carmine-muted);border-color:var(--carmine-border)}.k-streit .ci{background:var(--carmine-border);color:var(--carmine-icon)}
+.k-norm{background:var(--pine-soft);border-color:light-dark(#c6dcce,#9dc2ab59)}.k-norm .ci{background:light-dark(#e1ede6,#3a865f3d);color:var(--pine-icon)}
 .k-hinweis .ci{background:var(--mustard-border);color:var(--mustard)}
 .nadd{display:flex;align-items:center;gap:8px;margin-top:16px;height:36px;padding:0 10px 0 6px;border-radius:8px;color:var(--muted-fg);font-size:14px;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .nadd:hover{background:var(--accent);color:var(--fg)}

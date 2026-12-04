@@ -4,7 +4,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const main = $('#main'), side = $('#side'), layer = $('#layer'), appEl = $('#app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ALLOWED = { ALLOWED_TAGS: ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'span', 'mark', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'div', 'sub', 'sup', 'blockquote', 'font', 'hr'], ALLOWED_ATTR: ['style', 'color'] };
+const ALLOWED = { ALLOWED_TAGS: ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'span', 'mark', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'div', 'sub', 'sup', 'blockquote', 'font', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td'], ALLOWED_ATTR: ['style', 'color'] };
 const strip = h => { const d = document.createElement('div'); d.innerHTML = String(h ?? '').replace(/<(br|\/p|\/li|\/div|\/h\d)>/gi, ' $&'); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
 const clean = h => (window.DOMPurify ? DOMPurify.sanitize(String(h ?? ''), ALLOWED) : esc(strip(h)));
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
@@ -86,6 +86,7 @@ const I = {
   ab: ic('M3 7v-2h13v2', 'M10 5v14', 'M12 19h-4', 'M15 13v-1h6v1', 'M18 12v7', 'M17 19h2'),
   quote: ic('M10 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5', 'M19 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5'),
   minus: ic('M5 12l14 0'),
+  book: ic('M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0', 'M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0', 'M3 6l0 13', 'M12 6l0 13', 'M21 6l0 13'),
   mood4: ic(CIRC, 'M9 9l.01 0', 'M15 9l.01 0', 'M8 13a4 4 0 1 0 8 0h-8'),
 };
 const TYPE_LBL = { standard: 'Standard', schema: 'Schema', problem: 'Problem' };
@@ -332,7 +333,7 @@ function statusTag(c) { if (c.deletedAt) return '<span class="tag">Gelöscht</sp
 const moodChip = c => { const g = c.srs?.last_rating; return g ? `<span class="mood m${g}" role="img" aria-label="${MOOD[g]}" data-tip="${MOOD[g]}">${I['mood' + g]}</span>` : ''; };
 
 /* ================= Seitenleiste ================= */
-function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; if (h.startsWith('fall-')) return { v: 'fall', id: h.slice(5) }; return { v: ['home', 'start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen', 'faelle', 'claude'].includes(h) ? h : 'home' }; }
+function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; if (h.startsWith('fall-')) { CA = 'faelle'; return { v: 'fall', id: h.slice(5) }; } if (h.startsWith('stoff-')) { CA = 'lernstoff'; return { v: 'fall', id: h.slice(6) }; } if (h === 'lernstoff') { CA = 'lernstoff'; return { v: 'faelle' }; } if (h === 'faelle') CA = 'faelle'; return { v: ['home', 'start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen', 'faelle', 'claude'].includes(h) ? h : 'home' }; }
 function setCollapsed(v) { appEl.classList.toggle('collapsed', v); try { localStorage.setItem('pheSide', v ? '0' : '1'); } catch (e) {} hideTip(); }
 try { if (localStorage.getItem('pheSide') === '0' && innerWidth > 900) appEl.classList.add('collapsed'); } catch (e) {}
 function treeNode(s, active) {
@@ -357,12 +358,12 @@ function drawSide() {
   const ri = (v, on, ic, lbl, extra = '') => `<button class="ri ${on ? 'on' : ''}" data-go="${v}" ${extra}>${ic}<span>${lbl}</span></button>`;
   const sk = w => `<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px"><span class="sk" style="width:16px;height:16px;border-radius:4px"></span><span class="sk" style="height:12px;width:${w}%"></span></div>`;
   $('#rail').innerHTML = `<button class="logo" data-go="home" aria-label="Zur Übersicht" data-tip="Übersicht">§§</button>
-    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', !inCases && ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten')}${ri('faelle', inCases, I.gavel, 'Fälle')}${ri('claude', r.v === 'claude', I.sparkles, 'Claude')}
+    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', !inCases && ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten')}${ri('faelle', inCases && CA === 'faelle', I.gavel, 'Fälle')}${ri('lernstoff', inCases && CA === 'lernstoff', I.book, 'Lern­stoff')}${ri('claude', r.v === 'claude', I.sparkles, 'Claude')}
     <span class="grow"></span>${ri('einstellungen', r.v === 'einstellungen', I.gear, '', 'aria-label="Einstellungen" data-tip="Einstellungen" style="min-height:36px"')}<div class="me" title="Michel Herrmann">MH</div>`;
   if (inCases && ready) return drawCaseSide(r);
   side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
   <div class="scroll">
-    <div class="grp">${nav('home', I.home, 'Übersicht').replace('class="nv', 'class="nv mob')}${nav('faelle', I.gavel, 'Fälle').replace('class="nv', 'class="nv mob')}${nav('claude', I.sparkles, 'Claude').replace('class="nv', 'class="nv mob')}${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
+    <div class="grp">${nav('home', I.home, 'Übersicht').replace('class="nv', 'class="nv mob')}${nav('faelle', I.gavel, 'Fälle').replace('class="nv', 'class="nv mob')}${nav('lernstoff', I.book, 'Lernstoff').replace('class="nv', 'class="nv mob')}${nav('claude', I.sparkles, 'Claude').replace('class="nv', 'class="nv mob')}${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
     <div class="grp"><div class="lb"><span>Favoriten</span></div>${!ready ? sk(70) + sk(55) : favs.length ? `<ul class="tree">${favs.map(id => `<li><button class="nv ${id === active ? 'on' : ''}" data-open="${esc(id)}" title="${esc(pathOf(id))}">${I.star.replace('<svg', '<svg style="color:#dbb31c;fill:#dbb31c"')}<span>${esc(S.sets.get(id).name)}</span></button></li>`).join('')}</ul>` : '<p class="hint">Markiere ein Set mit dem Stern.</p>'}</div>
     <div class="grp"><div class="lb"><span>Sets</span><button id="sx" aria-label="Alle aufklappen" data-tip="${S.open.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="sn" aria-label="Set erstellen" data-tip="Set erstellen">${I.plus}</button></div>${!ready ? sk(70) + sk(50) + sk(60) : `<ul class="tree">${kids(null).map(s => treeNode(s, active)).join('')}</ul>` + (S.sets.size ? '' : '<p class="hint">Noch keine Sets.</p>')}</div>
   </div>
@@ -399,7 +400,7 @@ function render() {
   closePops(); drawSide(); if (review) return drawReview();
   const r = route(); appEl.classList.toggle('noside', r.v === 'home' || r.v === 'claude'); S.sel.clear(); S.ssel.clear();
   if (r.v === 'set') { if (S.sets.has(r.id)) vSet(r.id); else go('sets'); }
-  else if (r.v === 'fall') { if (S.nodes.has(r.id)) vNode(r.id); else go('faelle'); }
+  else if (r.v === 'fall') { if (S.nodes.has(r.id) && (S.nodes.get(r.id).area || 'faelle') === CA) vNode(r.id); else go(RN()); }
   else if (r.v === 'wiederholen') startReview({ scope: null, mode: 'sr', label: 'Alle Karten' });
   else ({ home: vHome, start: vStart, karten: vKarten, sets: vSets, papierkorb: vTrash, einstellungen: vSettings, faelle: vCases, claude: vClaude })[r.v]();
   bindTop();
@@ -889,11 +890,15 @@ document.addEventListener('keydown', e => {
 });
 
 /* ================= Fälle (Ordner und Seiten im Stil von Notion) ================= */
-const nodeFrom = r => ({ id: r.id, parentId: r.parent_id || null, kind: r.kind, title: r.title || '', content: r.content || null, position: r.position || 0, createdAt: r.created_at, updatedAt: r.updated_at });
-const nodeRow = n => ({ id: n.id, parent_id: n.parentId || null, kind: n.kind, title: n.title || '', content: n.content || null, position: n.position || 0, created_at: n.createdAt || new Date().toISOString(), updated_at: n.updatedAt || new Date().toISOString() });
+let CA = 'faelle';
+const NP = () => (CA === 'lernstoff' ? 'stoff-' : 'fall-');
+const RN = () => CA;
+const AL = () => CA === 'lernstoff' ? { root: 'Lernstoff', all: 'Lernstoff', icon: I.book, sub: 'Deine Zusammenfassungen aus Vorlesung und AG, geordnet nach Fach und Stunde.', empty: 'Noch kein Lernstoff', emptyP: 'Lege Ordner für deine Fächer an, zum Beispiel „Sachenrecht“ mit „Vorlesung“ und „AG“, und darin eine Seite pro Stunde.', emptyF: 'Lege hier eine Seite für eine Stunde oder einen weiteren Ordner an.', hint: 'Lege deinen ersten Ordner an, zum Beispiel „Sachenrecht“.' } : { root: 'Fälle', all: 'Alle Fälle', icon: I.gavel, sub: 'Löse Fälle und halte Sachverhalt, Lösungsskizze und Lösung zusammen fest.', empty: 'Noch keine Fälle', emptyP: 'Lege Ordner wie „Zivilrecht“ oder „Strafrecht“ an und darin Seiten für deine Fälle.', emptyF: 'Lege hier eine Seite für einen Fall oder einen weiteren Ordner an.', hint: 'Lege deinen ersten Ordner an, zum Beispiel „Zivilrecht“.' };
+const nodeFrom = r => ({ area: r.area || 'faelle', id: r.id, parentId: r.parent_id || null, kind: r.kind, title: r.title || '', content: r.content || null, position: r.position || 0, createdAt: r.created_at, updatedAt: r.updated_at });
+const nodeRow = n => ({ area: n.area || CA, id: n.id, parent_id: n.parentId || null, kind: n.kind, title: n.title || '', content: n.content || null, position: n.position || 0, created_at: n.createdAt || new Date().toISOString(), updated_at: n.updatedAt || new Date().toISOString() });
 function saveNode(n) { n.updatedAt = new Date().toISOString(); S.nodes.set(n.id, n); return write(() => ok(S.db.from('case_nodes').upsert(nodeRow(n)))); }
 function delNode(id) { S.nodes.delete(id); return write(() => ok(S.db.from('case_nodes').delete().eq('id', id))); }
-const nkids = pid => [...S.nodes.values()].filter(n => (n.parentId || null) === (pid || null)).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'folder' ? -1 : 1) || (a.position - b.position) || (a.title || '').localeCompare(b.title || '', 'de'));
+const nkids = pid => [...S.nodes.values()].filter(n => (n.area || 'faelle') === CA && (n.parentId || null) === (pid || null)).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'folder' ? -1 : 1) || (a.position - b.position) || (a.title || '').localeCompare(b.title || '', 'de'));
 const ndesc = id => [id, ...nkids(id).flatMap(k => ndesc(k.id))];
 function nanc(id) { const p = []; let n = S.nodes.get(S.nodes.get(id)?.parentId); let g = 0; while (n && g++ < 60) { p.unshift(n); n = S.nodes.get(n.parentId); } return p; }
 const ntitle = n => n.title || (n.kind === 'folder' ? 'Neuer Ordner' : 'Ohne Titel');
@@ -902,8 +907,13 @@ const BOX = {
   skizze: { label: 'Lösungsskizze', icon: () => I.sch, fold: true },
   loesung: { label: 'Lösung', icon: () => I.checkCircle, fold: true },
   hinweis: { label: 'Hinweis', icon: () => I.info, fold: false },
+  kern: { label: 'Das Wichtigste', icon: () => I.star, fold: false },
+  definition: { label: 'Definition', icon: () => I.quote, fold: false },
+  beispiel: { label: 'Beispiel', icon: () => I.ab, fold: false },
+  streit: { label: 'Streitstand', icon: () => I.prob, fold: false },
+  norm: { label: 'Norm', icon: () => I.sch, fold: false },
 };
-const blankPage = () => ({ blocks: [{ id: uid(), type: 'box', kind: 'sachverhalt', html: '', q: '' }, { id: uid(), type: 'text', html: '' }, { id: uid(), type: 'box', kind: 'skizze', html: '' }, { id: uid(), type: 'box', kind: 'loesung', html: '' }] });
+const blankPage = () => CA === 'lernstoff' ? { blocks: [{ id: uid(), type: 'box', kind: 'kern', html: '' }, { id: uid(), type: 'text', html: '' }] } : { blocks: [{ id: uid(), type: 'box', kind: 'sachverhalt', html: '', q: '' }, { id: uid(), type: 'text', html: '' }, { id: uid(), type: 'box', kind: 'skizze', html: '' }, { id: uid(), type: 'box', kind: 'loesung', html: '' }] };
 const fmtWhen = iso => { if (!iso) return '–'; const d = new Date(iso); const t = new Date(); const y = new Date(); y.setDate(t.getDate() - 1); const hm = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); if (d.toDateString() === t.toDateString()) return 'Heute, ' + hm; if (d.toDateString() === y.toDateString()) return 'Gestern, ' + hm; return d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' }); };
 
 /* Seitenleiste im Bereich Fälle */
@@ -918,16 +928,16 @@ function bindCaseTree(root) {
     const n = S.nodes.get(id); if (n.kind === 'folder') li.querySelector(':scope > .nv svg').outerHTML = open ? I.folderOpen : I.folder;
     if (open) { const r = route(); li.insertAdjacentHTML('beforeend', `<ul>${nkids(id).map(x => caseTreeNode(x, r.id)).join('')}</ul>`); bindCaseTree(li.querySelector(':scope > ul')); } else li.querySelector(':scope > ul')?.remove();
   });
-  root.querySelectorAll('[data-node]').forEach(b => b.onclick = () => { appEl.classList.remove('open'); go('fall-' + b.dataset.node); });
+  root.querySelectorAll('[data-node]').forEach(b => b.onclick = () => { appEl.classList.remove('open'); go(NP() + b.dataset.node); });
 }
 function drawCaseSide(r) {
   const active = r.v === 'fall' ? r.id : null; if (active && S.clast !== active) { nanc(active).forEach(a => S.copen.add(a.id)); S.clast = active; }
-  const recent = [...S.nodes.values()].filter(n => n.kind === 'page').sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 3);
+  const recent = [...S.nodes.values()].filter(n => n.kind === 'page' && (n.area || 'faelle') === CA).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 3);
   side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
   <div class="scroll">
-    <div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht</span></button><button class="nv mob" data-go="start">${I.cardsNav}<span>Karteikarten</span></button><button class="nv mob" data-go="claude">${I.sparkles}<span>Claude</span></button><button class="nv ${r.v === 'faelle' ? 'on' : ''}" data-go="faelle">${I.gavel}<span>Alle Fälle</span></button><button class="nv" id="cnp">${I.plus}<span>Neue Seite</span></button></div>
+    <div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht</span></button><button class="nv mob" data-go="start">${I.cardsNav}<span>Karteikarten</span></button>${CA === 'lernstoff' ? `<button class="nv mob" data-go="faelle">${I.gavel}<span>Fälle</span></button>` : `<button class="nv mob" data-go="lernstoff">${I.book}<span>Lernstoff</span></button>`}<button class="nv mob" data-go="claude">${I.sparkles}<span>Claude</span></button><button class="nv ${r.v === 'faelle' ? 'on' : ''}" data-go="${RN()}">${AL().icon}<span>${AL().all}</span></button><button class="nv" id="cnp">${I.plus}<span>Neue Seite</span></button></div>
     <div class="grp"><div class="lb"><span>Zuletzt bearbeitet</span></div>${recent.length ? `<ul class="tree">${recent.map(n => `<li><button class="nv ${n.id === active ? 'on' : ''}" data-node="${esc(n.id)}">${I.fileText}<span>${esc(ntitle(n))}</span></button></li>`).join('')}</ul>` : '<p class="hint">Noch keine Seiten.</p>'}</div>
-    <div class="grp"><div class="lb"><span>Ordner</span><button id="cx" aria-label="Alle aufklappen" data-tip="${S.copen.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="cnf" aria-label="Ordner erstellen" data-tip="Ordner erstellen">${I.plus}</button></div>${nkids(null).length ? `<ul class="tree">${nkids(null).map(n => caseTreeNode(n, active)).join('')}</ul>` : '<p class="hint">Lege deinen ersten Ordner an, zum Beispiel „Zivilrecht“.</p>'}</div>
+    <div class="grp"><div class="lb"><span>Ordner</span><button id="cx" aria-label="Alle aufklappen" data-tip="${S.copen.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="cnf" aria-label="Ordner erstellen" data-tip="Ordner erstellen">${I.plus}</button></div>${nkids(null).length ? `<ul class="tree">${nkids(null).map(n => caseTreeNode(n, active)).join('')}</ul>` : `<p class="hint">${AL().hint}</p>`}</div>
   </div>
   <div class="ft"><button class="nv" data-go="einstellungen">${I.gear}<span>Einstellungen</span></button></div>`;
   $('#col').onclick = () => { if (innerWidth <= 900) appEl.classList.remove('open'); else setCollapsed(true); };
@@ -941,25 +951,25 @@ function curFolder() { const r = route(); if (r.v !== 'fall') return null; const
 /* Ordner anlegen, umbenennen, verschieben, löschen */
 function folderDialog(id, parentId) {
   const n = id ? S.nodes.get(id) : null;
-  modal(`${mhead(n ? (n.kind === 'folder' ? 'Ordner umbenennen' : 'Seite umbenennen') : 'Ordner erstellen', n ? '' : 'Ordner bündeln deine Fälle. In einem Ordner kannst du weitere Ordner und Seiten anlegen.')}<div class="bb"><div class="field"><label for="fn">Name *</label><input type="text" id="fn" value="${esc(n ? n.title : '')}" placeholder="z. B. Zivilrecht"></div></div>
+  modal(`${mhead(n ? (n.kind === 'folder' ? 'Ordner umbenennen' : 'Seite umbenennen') : 'Ordner erstellen', n ? '' : (CA === 'lernstoff' ? 'Ordner bündeln deinen Lernstoff, z. B. nach Fach, Vorlesung und AG.' : 'Ordner bündeln deine Fälle.') + ' In einem Ordner kannst du weitere Ordner und Seiten anlegen.')}<div class="bb"><div class="field"><label for="fn">Name *</label><input type="text" id="fn" value="${esc(n ? n.title : '')}" placeholder="z. B. ${CA === 'lernstoff' ? 'Sachenrecht' : 'Zivilrecht'}"></div></div>
   <div class="bf"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="fok" ${n ? '' : 'disabled'}>${n ? 'Speichern' : 'Erstellen'}</button></div>`, (r, close) => {
     const inp = r.querySelector('#fn'); const okb = r.querySelector('#fok'); setTimeout(() => { inp.focus(); inp.select(); });
     inp.oninput = () => { okb.disabled = !inp.value.trim(); };
     const ok = async () => { const t = inp.value.trim(); if (!t) return; close();
       if (n) { n.title = t; await saveNode(n); toast('Gespeichert'); }
-      else { const sib = nkids(parentId); const obj = { id: uid(), parentId: parentId || null, kind: 'folder', title: t, content: null, position: sib.length ? Math.max(...sib.map(x => x.position || 0)) + 1 : 0, createdAt: new Date().toISOString() }; if (parentId) S.copen.add(parentId); await saveNode(obj); toast('Ordner erstellt'); }
+      else { const sib = nkids(parentId); const obj = { area: CA, id: uid(), parentId: parentId || null, kind: 'folder', title: t, content: null, position: sib.length ? Math.max(...sib.map(x => x.position || 0)) + 1 : 0, createdAt: new Date().toISOString() }; if (parentId) S.copen.add(parentId); await saveNode(obj); toast('Ordner erstellt'); }
       render(); };
     okb.onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
   });
 }
 async function newPage(parentId) {
-  const sib = nkids(parentId); const n = { id: uid(), parentId: parentId || null, kind: 'page', title: '', content: blankPage(), position: sib.length ? Math.max(...sib.map(x => x.position || 0)) + 1 : 0, createdAt: new Date().toISOString() };
-  if (parentId) S.copen.add(parentId); S.freshPage = n.id; await saveNode(n); go('fall-' + n.id);
+  const sib = nkids(parentId); const n = { area: CA, id: uid(), parentId: parentId || null, kind: 'page', title: '', content: blankPage(), position: sib.length ? Math.max(...sib.map(x => x.position || 0)) + 1 : 0, createdAt: new Date().toISOString() };
+  if (parentId) S.copen.add(parentId); S.freshPage = n.id; await saveNode(n); go(NP() + n.id);
 }
 function moveNode(id) {
   const n = S.nodes.get(id); const banned = new Set(ndesc(id));
   const folders = []; const walk = (pid, d) => nkids(pid).filter(x => x.kind === 'folder' && !banned.has(x.id)).forEach(x => { folders.push({ n: x, d }); walk(x.id, d + 1); }); walk(null, 0);
-  modal(`${mhead(n.kind === 'folder' ? 'Ordner verschieben' : 'Seite verschieben', 'Wähle den Ordner, in den es verschoben werden soll.')}<div class="bb"><div class="cmd" style="border:1px solid var(--border);border-radius:12px;overflow:hidden"><div class="cl" style="max-height:340px"><button class="co" data-mv="">${I.gavel}<span>Oberste Ebene</span></button>${folders.map(f => `<button class="co" data-mv="${esc(f.n.id)}" style="padding-left:${8 + (f.d + 1) * 16}px">${I.folder}<span>${esc(ntitle(f.n))}</span></button>`).join('')}</div></div></div>`, (r, close) => {
+  modal(`${mhead(n.kind === 'folder' ? 'Ordner verschieben' : 'Seite verschieben', 'Wähle den Ordner, in den es verschoben werden soll.')}<div class="bb"><div class="cmd" style="border:1px solid var(--border);border-radius:12px;overflow:hidden"><div class="cl" style="max-height:340px"><button class="co" data-mv="">${AL().icon}<span>Oberste Ebene</span></button>${folders.map(f => `<button class="co" data-mv="${esc(f.n.id)}" style="padding-left:${8 + (f.d + 1) * 16}px">${I.folder}<span>${esc(ntitle(f.n))}</span></button>`).join('')}</div></div></div>`, (r, close) => {
     r.querySelectorAll('[data-mv]').forEach(b => b.onclick = async () => { close(); if ((b.dataset.mv || null) === (n.parentId || null)) return; if (route().id === id) flushPage(); n.parentId = b.dataset.mv || null; if (n.parentId) S.copen.add(n.parentId); await saveNode(n); toast('Verschoben'); render(); });
   });
 }
@@ -969,12 +979,12 @@ async function deleteNode(id) {
   if (!await ask(n.kind === 'folder' ? 'Ordner löschen?' : 'Seite löschen?', txt, 'Löschen', true)) return;
   if (route().v === 'fall' && all.includes(route().id) && pageCancel) { pageCancel(); pageSave = null; }
   const parent = n.parentId; for (const x of [...all].reverse()) await delNode(x); toast('Gelöscht');
-  if (route().v === 'fall' && all.includes(route().id)) go(parent ? 'fall-' + parent : 'faelle'); else render();
+  if (route().v === 'fall' && all.includes(route().id)) go(parent ? NP() + parent : RN()); else render();
 }
 function nodeMenu(id, anchor) {
   const n = S.nodes.get(id);
   popMenu(anchor, [
-    ...(n.kind === 'folder' ? [{ label: 'Seite erstellen', icon: I.fileText, act: () => newPage(id) }, { label: 'Ordner erstellen', icon: I.folderPlus, act: () => folderDialog(null, id) }] : [{ label: 'Öffnen', icon: I.eye, act: () => go('fall-' + id) }]),
+    ...(n.kind === 'folder' ? [{ label: 'Seite erstellen', icon: I.fileText, act: () => newPage(id) }, { label: 'Ordner erstellen', icon: I.folderPlus, act: () => folderDialog(null, id) }] : [{ label: 'Öffnen', icon: I.eye, act: () => go(NP() + id) }]),
     { label: 'Umbenennen', icon: I.pen, act: () => folderDialog(id) }, { label: 'Verschieben', icon: I.folder, act: () => moveNode(id) },
     ...(n.kind === 'page' ? [{ label: 'Duplizieren', icon: I.copy, act: async () => { const c = { ...plain(n), id: uid(), title: (n.title || 'Ohne Titel') + ' (Kopie)', createdAt: new Date().toISOString() }; await saveNode(c); toast('Seite dupliziert'); render(); } }] : []),
     { sep: 1 }, { label: 'Löschen', icon: I.trash, danger: true, act: () => deleteNode(id) }]);
@@ -983,15 +993,15 @@ function nodeMenu(id, anchor) {
 /* Ordneransicht (auch die Startseite „Fälle“) */
 function folderView(id) {
   const f = id ? S.nodes.get(id) : null; const list = nkids(id);
-  const crumbs = f ? `<a href="#faelle">Fälle</a>${nanc(id).map(a => `${crumbSep}<a href="#fall-${esc(a.id)}">${esc(ntitle(a))}</a>`).join('')}${crumbSep}<b>${esc(ntitle(f))}</b>` : '';
+  const crumbs = f ? `<a href="#${RN()}">${AL().root}</a>${nanc(id).map(a => `${crumbSep}<a href="#${NP()}${esc(a.id)}">${esc(ntitle(a))}</a>`).join('')}${crumbSep}<b>${esc(ntitle(f))}</b>` : '';
   const nF = list.filter(x => x.kind === 'folder').length, nP = list.length - nF;
-  main.innerHTML = topbar(f ? '' : 'Fälle', f ? esc(ntitle(f)) : 'Alle Fälle', f ? `${plural(nF, 'Ordner', 'Ordner')}, ${plural(nP, 'Seite', 'Seiten')}` : 'Löse Fälle und halte Sachverhalt, Lösungsskizze und Lösung zusammen fest.', `${f ? `<button class="iconbtn" id="fm" aria-label="Weitere Aktionen">${I.dots}</button>` : ''}<button class="btn" id="nf">${I.folderPlus}Ordner erstellen</button><button class="btn pri" id="np">${I.plus}Seite erstellen</button>`, crumbs)
+  main.innerHTML = topbar(f ? '' : AL().root, f ? esc(ntitle(f)) : AL().all, f ? `${plural(nF, 'Ordner', 'Ordner')}, ${plural(nP, 'Seite', 'Seiten')}` : AL().sub, `${f ? `<button class="iconbtn" id="fm" aria-label="Weitere Aktionen">${I.dots}</button>` : ''}<button class="btn" id="nf">${I.folderPlus}Ordner erstellen</button><button class="btn pri" id="np">${I.plus}Seite erstellen</button>`, crumbs)
   + `<div class="tbl">${list.length ? `<div class="th g-node"><span>Name</span><span class="hide">Inhalt</span><span class="hide">Zuletzt bearbeitet</span><span></span></div>${list.map(n => { const k = nkids(n.id); return `<div class="tw g-node"><button class="nm" data-node="${esc(n.id)}"><span class="ic">${n.kind === 'folder' ? I.folder : I.fileText}</span><span>${esc(ntitle(n))}</span></button><span class="small muted hide">${n.kind === 'folder' ? (k.length ? plural(k.length, 'Eintrag', 'Einträge') : 'Leer') : 'Seite'}</span><span class="small muted hide">${fmtWhen(n.updatedAt)}</span><div class="acts"><button class="iconbtn" data-nmenu="${esc(n.id)}" aria-label="Weitere Aktionen">${I.dots}</button></div></div>`; }).join('')}`
-  : `<div class="empty"><span class="ic lg">${f ? I.folderOpen : I.gavel}</span><h3>${f ? 'Dieser Ordner ist leer' : 'Noch keine Fälle'}</h3><p>${f ? 'Lege hier eine Seite für einen Fall oder einen weiteren Ordner an.' : 'Lege Ordner wie „Zivilrecht“ oder „Strafrecht“ an und darin Seiten für deine Fälle.'}</p><div class="acts" style="justify-content:center;margin-top:12px;gap:8px"><button class="btn" data-e="f">${I.folderPlus}Ordner erstellen</button><button class="btn pri" data-e="p">${I.plus}Seite erstellen</button></div></div>`}</div>`;
+  : `<div class="empty"><span class="ic lg">${f ? I.folderOpen : AL().icon}</span><h3>${f ? 'Dieser Ordner ist leer' : AL().empty}</h3><p>${f ? AL().emptyF : AL().emptyP}</p><div class="acts" style="justify-content:center;margin-top:12px;gap:8px"><button class="btn" data-e="f">${I.folderPlus}Ordner erstellen</button><button class="btn pri" data-e="p">${I.plus}Seite erstellen</button></div></div>`}</div>`;
   $('#nf').onclick = () => folderDialog(null, id); $('#np').onclick = () => newPage(id);
   main.querySelectorAll('[data-e]').forEach(b => b.onclick = () => b.dataset.e === 'f' ? folderDialog(null, id) : newPage(id));
   if ($('#fm')) $('#fm').onclick = e => nodeMenu(id, e.currentTarget);
-  main.querySelectorAll('[data-node]').forEach(b => b.onclick = () => go('fall-' + b.dataset.node));
+  main.querySelectorAll('[data-node]').forEach(b => b.onclick = () => go(NP() + b.dataset.node));
   main.querySelectorAll('[data-nmenu]').forEach(b => b.onclick = () => nodeMenu(b.dataset.nmenu, b));
 }
 
@@ -1011,15 +1021,20 @@ const SLASH = [
   { k: 'skizze', label: 'Lösungsskizze', hint: 'Aufklappbarer Kasten', icon: () => I.sch, box: true },
   { k: 'loesung', label: 'Lösung', hint: 'Aufklappbarer Kasten', icon: () => I.checkCircle, box: true },
   { k: 'hinweis', label: 'Hinweis', hint: 'Kasten für Merksätze', icon: () => I.info, box: true },
+  { k: 'kern', label: 'Das Wichtigste', hint: 'Kernpunkte der Stunde', icon: () => I.star, box: true },
+  { k: 'definition', label: 'Definition', hint: 'Kasten für Definitionen', icon: () => I.quote, box: true },
+  { k: 'beispiel', label: 'Beispiel', hint: 'Kasten für Beispiele', icon: () => I.ab, box: true },
+  { k: 'streit', label: 'Streitstand', hint: 'Kasten für Meinungsstreit', icon: () => I.prob, box: true },
+  { k: 'norm', label: 'Norm', hint: 'Kasten für Gesetzestext', icon: () => I.sch, box: true },
 ];
 function pageView(id) {
   const n = S.nodes.get(id); if (!n.content || !Array.isArray(n.content.blocks)) n.content = blankPage();
   const fresh = S.freshPage === id; S.freshPage = null;
   const openSet = new Set(n.content.blocks.filter(b => b.type === 'box' && (!(BOX[b.kind] || {}).fold || fresh || !strip(b.html))).map(b => b.id));
-  const crumbs = `<a href="#faelle">Fälle</a>${nanc(id).map(a => `${crumbSep}<a href="#fall-${esc(a.id)}">${esc(ntitle(a))}</a>`).join('')}${crumbSep}<b id="crumbT">${esc(ntitle(n))}</b>`;
+  const crumbs = `<a href="#${RN()}">${AL().root}</a>${nanc(id).map(a => `${crumbSep}<a href="#${NP()}${esc(a.id)}">${esc(ntitle(a))}</a>`).join('')}${crumbSep}<b id="crumbT">${esc(ntitle(n))}</b>`;
   const blockHTML = b => {
     const ctl = `<div class="bctl"><button class="iconbtn sm" data-badd aria-label="Block darunter einfügen" data-tip="Darunter einfügen">${I.plus}</button><button class="iconbtn sm" data-bmenu aria-label="Block-Menü" data-tip="Verschieben oder löschen">${I.grip}</button></div>`;
-    if (b.type === 'box') { const m = BOX[b.kind] || BOX.hinweis; const open = !m.fold || openSet.has(b.id); return `<div class="blk-row" data-b="${esc(b.id)}">${ctl}<section class="cbox k-${b.kind} ${open ? 'open' : ''}"><header ${m.fold ? 'data-fold role="button" tabindex="0"' : ''} aria-expanded="${open}"><span class="ci">${m.icon()}</span><span class="cl">${m.label}</span>${m.fold ? `<span class="ch">${I.chevDown}</span>` : ''}</header><div class="cb"><div class="cbi"><div class="rich ed" contenteditable="true" data-f="html" data-ph="${b.kind === 'sachverhalt' ? 'Sachverhalt einfügen …' : b.kind === 'skizze' ? 'Gliederung der Lösung …' : b.kind === 'loesung' ? 'Ausformulierte Lösung …' : 'Merksatz oder Hinweis …'}">${clean(b.html)}</div>${b.kind === 'sachverhalt' ? `<div class="fq"><span class="fql">Fallfrage</span><div class="rich ed" contenteditable="true" data-f="q" data-ph="Wie ist die Rechtslage?">${clean(b.q)}</div></div>` : ''}</div></div></section></div>`; }
+    if (b.type === 'box') { const m = BOX[b.kind] || BOX.hinweis; const open = !m.fold || openSet.has(b.id); return `<div class="blk-row" data-b="${esc(b.id)}">${ctl}<section class="cbox k-${b.kind} ${open ? 'open' : ''}"><header ${m.fold ? 'data-fold role="button" tabindex="0"' : ''} aria-expanded="${open}"><span class="ci">${m.icon()}</span><span class="cl">${m.label}</span>${m.fold ? `<span class="ch">${I.chevDown}</span>` : ''}</header><div class="cb"><div class="cbi"><div class="rich ed" contenteditable="true" data-f="html" data-ph="${b.kind === 'sachverhalt' ? 'Sachverhalt einfügen …' : b.kind === 'skizze' ? 'Gliederung der Lösung …' : b.kind === 'loesung' ? 'Ausformulierte Lösung …' : ({ kern: 'Die wichtigsten Punkte der Stunde …', definition: 'Begriff: Definition …', beispiel: 'Beispiel …', streit: 'Problem, Meinungen und Argumente …', norm: 'Normtext …' }[b.kind] || 'Merksatz oder Hinweis …')}">${clean(b.html)}</div>${b.kind === 'sachverhalt' ? `<div class="fq"><span class="fql">Fallfrage</span><div class="rich ed" contenteditable="true" data-f="q" data-ph="Wie ist die Rechtslage?">${clean(b.q)}</div></div>` : ''}</div></div></section></div>`; }
     return `<div class="blk-row" data-b="${esc(b.id)}">${ctl}<div class="rich ed txt" contenteditable="true" data-f="html" data-ph="Schreibe etwas oder tippe „/“ für Befehle …">${clean(b.html)}</div></div>`;
   };
   main.innerHTML = `<div class="top"><button class="iconbtn expand" data-expand aria-label="Menü einblenden" data-tip="Menü einblenden">${I.sideExpand}</button><button class="iconbtn menubtn" id="mb" aria-label="Menü">${I.sideExpand}</button><div class="tl" style="justify-content:center;min-height:32px"><nav class="crumbs" aria-label="Pfad">${crumbs}</nav></div><div class="acts"><span class="savest" id="sst" aria-live="polite">Gespeichert</span><button class="iconbtn" id="pm" aria-label="Weitere Aktionen">${I.dots}</button></div></div>
@@ -1118,7 +1133,7 @@ Tabellen:
   standard: {"type":"standard","question":"…","answer":"…"}
   schema: {"type":"schema","title":"Schema: …","steps":[{"title":"…","notes":["…"],"subSteps":[…]}]} (Ebenen werden automatisch A → I → 1. → a → aa → aaa nummeriert, also keine Nummern in die Titel schreiben)
   problem: {"type":"problem","problem":"…","opinions":[{"title":"h. M.","content":"…","highlight":true}],"case":"…","solution":"…"}
-- case_nodes(id, user_id, parent_id, kind 'folder'|'page', title, content jsonb, position) – Ordner und Fall-Seiten. Seiteninhalt: {"blocks":[{"id":"…","type":"box","kind":"sachverhalt","html":"…","q":"Fallfrage"},{"id":"…","type":"text","html":"…"},{"id":"…","type":"box","kind":"skizze","html":"…"},{"id":"…","type":"box","kind":"loesung","html":"…"}]}; weitere Kästen: "hinweis".
+- case_nodes(id, user_id, area 'faelle'|'lernstoff', parent_id, kind 'folder'|'page', title, content jsonb, position) – Ordner und Seiten der Bereiche „Fälle“ und „Lernstoff“ (area unbedingt setzen). Seiteninhalt: {"blocks":[{"id":"…","type":"box","kind":"sachverhalt","html":"…","q":"Fallfrage"},{"id":"…","type":"text","html":"…"},{"id":"…","type":"box","kind":"skizze","html":"…"},{"id":"…","type":"box","kind":"loesung","html":"…"}]}; weitere Kästen (type "box", kind): "hinweis", "kern" (Das Wichtigste), "definition", "beispiel", "streit" (Streitstand), "norm".
 - claude_requests(id, user_id, text, context, status 'offen'|'erledigt', answer) – Aufträge für Änderungen an der Website.
 Schreibe juristisch sauber (deutsches Recht, Gutachtenstil wo passend). Sag mir am Ende kurz, was du angelegt hast; ich lade die App dann neu.`;
 }
@@ -1126,7 +1141,7 @@ function pageContext() {
   const r = route(); const lines = [];
   if (review && review.cur) { const c = review.cur; lines.push(`Ich frage gerade die Karte „${titleOf(c)}“ ab (Typ ${TYPE_LBL[c.content?.type || 'standard']}, Set: ${(c.setIds || []).filter(x => S.sets.has(x)).map(pathOf).join('; ') || 'ohne Set'}).`); lines.push('Inhalt der Karte: ' + cardText(c)); const a = $('#ans')?.value?.trim(); if (a) lines.push('Meine eigenen Überlegungen dazu: ' + a); }
   else if (r.v === 'set' && S.sets.has(r.id)) { const own = cardsIn(r.id, false); lines.push(`Ich bin im Set „${pathOf(r.id)}“ (sets.id = ${r.id}; ${own.length} Karten direkt darin, Untersets: ${kids(r.id).map(s => s.name).join(', ') || 'keine'}).`); if (own.length) lines.push('Karten darin (Titel): ' + own.slice(0, 40).map(titleOf).join(' | ')); }
-  else if (r.v === 'fall' && S.nodes.has(r.id)) { flushPage(); const n = S.nodes.get(r.id); if (n.kind === 'folder') lines.push(`Ich bin im Fälle-Ordner „${ntitle(n)}“ (Pfad: ${[...nanc(n.id), n].map(ntitle).join(' › ')}).`); else { lines.push(`Ich bearbeite die Fall-Seite „${ntitle(n)}“ (Ordner: ${nanc(n.id).map(ntitle).join(' › ') || 'oberste Ebene'}, case_nodes.id = ${n.id}).`); (n.content?.blocks || []).forEach(b => { const t = strip(b.html); const lbl = b.type === 'box' ? (BOX[b.kind]?.label || 'Kasten') : 'Text'; if (t) lines.push(`${lbl}: ${t}`); if (b.kind === 'sachverhalt' && strip(b.q)) lines.push('Fallfrage: ' + strip(b.q)); }); } }
+  else if (r.v === 'fall' && S.nodes.has(r.id)) { flushPage(); const n = S.nodes.get(r.id); const bereich = CA === 'lernstoff' ? 'Lernstoff' : 'Fälle'; if (n.kind === 'folder') lines.push(`Ich bin im ${bereich}-Ordner „${ntitle(n)}“ (case_nodes.id = ${n.id}, area '${CA}') (Pfad: ${[...nanc(n.id), n].map(ntitle).join(' › ')}).`); else { lines.push(`Ich bearbeite die ${bereich}-Seite (area '${CA}') „${ntitle(n)}“ (Ordner: ${nanc(n.id).map(ntitle).join(' › ') || 'oberste Ebene'}, case_nodes.id = ${n.id}).`); (n.content?.blocks || []).forEach(b => { const t = strip(b.html); const lbl = b.type === 'box' ? (BOX[b.kind]?.label || 'Kasten') : 'Text'; if (t) lines.push(`${lbl}: ${t}`); if (b.kind === 'sachverhalt' && strip(b.q)) lines.push('Fallfrage: ' + strip(b.q)); }); } }
   else if (r.v === 'karten') lines.push('Ich bin in „Meine Karten“.');
   return lines.join('\n').slice(0, 6000);
 }
@@ -1182,9 +1197,10 @@ function vClaude() {
 function quickActions() {
   const r = route();
   if (review && review.cur) return [['Erkläre mir diese Karte verständlich, mit Beispiel.', 'frage'], ['Prüfe meine Überlegungen zu dieser Karte und sag mir, was fehlt.', 'frage'], ['Erstelle 3 weitere Karten zu diesem Thema im selben Set.', 'karten']];
+  if (r.v === 'fall' && CA === 'lernstoff' && S.nodes.get(r.id)?.kind === 'page') return [['Erstelle Karteikarten aus dieser Zusammenfassung.', 'karten'], ['Erkläre mir diesen Stoff einfacher, mit Beispielen.', 'frage'], ['Stell mir 5 Prüfungsfragen zu dieser Stunde.', 'frage']];
   if (r.v === 'fall' && S.nodes.get(r.id)?.kind === 'page') return [['Prüfe meine Lösungsskizze und sag mir, was fehlt oder falsch ist.', 'frage'], ['Schreib mir eine Musterlösung im Gutachtenstil.', 'frage'], ['Erstelle Karteikarten aus diesem Fall (Probleme als Problemkarten).', 'karten']];
   if (r.v === 'set') return [['Erstelle 5 weitere Karten für dieses Set.', 'karten'], ['Welche wichtigen Themen fehlen in diesem Set noch?', 'frage']];
-  if (['faelle', 'fall'].includes(r.v)) return [['Lege mir einen neuen Übungsfall in diesem Ordner an.', 'faelle']];
+  if (['faelle', 'fall'].includes(r.v)) return CA === 'lernstoff' ? [['Fasse Material für diesen Ordner zusammen (ich hänge die Dateien in Claude an).', 'faelle']] : [['Lege mir einen neuen Übungsfall in diesem Ordner an.', 'faelle']];
   return [['Erkläre mir ein Thema.', 'frage'], ['Erstelle Karten zu einem Thema.', 'karten']];
 }
 function ctxLabel() { const r = route(); if (review && review.cur) return 'Karte: ' + titleOf(review.cur); if (r.v === 'fall' && S.nodes.has(r.id)) return (S.nodes.get(r.id).kind === 'folder' ? 'Ordner: ' : 'Fall: ') + ($('#ptitle')?.innerText.trim() || ntitle(S.nodes.get(r.id))); if (r.v === 'set' && S.sets.has(r.id)) return 'Set: ' + S.sets.get(r.id).name; return ''; }
