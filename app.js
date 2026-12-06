@@ -39,6 +39,11 @@ const I = {
   sideExpand: ic(RECT, 'M9 4v16', 'M14 10l2 2l-2 2'),
   expandAll: ic('M3 5h8', 'M3 12h8', 'M3 19h8', 'm15 8 3-3 3 3', 'm15 16 3 3 3-3'),
   play: ic('M7 4v16l13 -8l-13 -8'),
+  pause: ic('M6 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z', 'M14 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z'),
+  stop: ic('M5 7a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z'),
+  hourglass: ic('M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1z', 'M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1z'),
+  volOff: ic('M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602a5 5 0 0 1 -.535 .464', 'M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v2m0 4v8a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5', 'M3 3l18 18'),
+  maximize: ic('M16 4h4v4', 'M14 10l6 -6', 'M8 20h-4v-4', 'M4 20l6 -6'),
   plus: ic('M12 5l0 14', 'M5 12l14 0'),
   dots: ic('M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', 'M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', 'M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0'),
   star: ic('M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'),
@@ -188,7 +193,7 @@ document.addEventListener('keydown', e => {
 const anyOverlay = () => !!(layer.querySelector('.dlg:not(.out),.sheet:not(.out)') || $('.pop:not(.out)'));
 
 /* ================= Zustand & Speichern ================= */
-const S = { db: null, uid: null, imgUrls: {}, sets: new Map(), cards: new Map(), settings: { newPerDay: 0, retention: 0.9, favorites: [] }, stats: {}, ready: false, open: new Set(), sel: new Set(), ssel: new Set(), kf: { q: '', sort: 'updated', page: 0, types: new Set(), statuses: new Set(), tags: new Set() }, sf: { id: null, q: '', page: 0, sort: 'updated' }, setsF: { q: '', sort: 'updated', page: 0 }, nodes: new Map(), copen: new Set(), reqs: new Map() };
+const S = { db: null, uid: null, imgUrls: {}, sets: new Map(), cards: new Map(), settings: { newPerDay: 0, retention: 0.9, favorites: [] }, stats: {}, ready: false, open: new Set(), sel: new Set(), ssel: new Set(), kf: { q: '', sort: 'updated', page: 0, types: new Set(), statuses: new Set(), tags: new Set() }, sf: { id: null, q: '', page: 0, sort: 'updated' }, setsF: { q: '', sort: 'updated', page: 0 }, nodes: new Map(), copen: new Set(), reqs: new Map(), timers: new Map() };
 let review = null;
 const setStatus = t => { const el = $('#status'); if (el) el.textContent = t; S.statusText = t; };
 let wq = Promise.resolve();
@@ -281,6 +286,7 @@ async function loadAll() {
   const st = await S.db.from('settings').select('data').maybeSingle(); if (st.data) Object.assign(S.settings, st.data.data);
   const cn = await S.db.from('case_nodes').select('*'); S.nodes.clear(); if (!cn.error) (cn.data || []).forEach(r => S.nodes.set(r.id, nodeFrom(r)));
   const cr = await S.db.from('claude_requests').select('*'); S.reqs.clear(); if (!cr.error) (cr.data || []).forEach(r => S.reqs.set(r.id, reqFrom(r)));
+  const tm = await S.db.from('timers').select('*'); S.timers.clear(); if (!tm.error) (tm.data || []).forEach(r => S.timers.set(r.id, tmFrom(r)));
   const stats = await S.db.from('stats').select('day,data'); (stats.data || []).forEach(r => { S.stats[r.day] = { ...r.data }; });
   await loadImages();
   S.ready = true; setStatus('');
@@ -333,7 +339,7 @@ function statusTag(c) { if (c.deletedAt) return '<span class="tag">Gelöscht</sp
 const moodChip = c => { const g = c.srs?.last_rating; return g ? `<span class="mood m${g}" role="img" aria-label="${MOOD[g]}" data-tip="${MOOD[g]}">${I['mood' + g]}</span>` : ''; };
 
 /* ================= Seitenleiste ================= */
-function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; if (h.startsWith('fall-')) { CA = 'faelle'; return { v: 'fall', id: h.slice(5) }; } if (h.startsWith('stoff-')) { CA = 'lernstoff'; return { v: 'fall', id: h.slice(6) }; } if (h === 'lernstoff') { CA = 'lernstoff'; return { v: 'faelle' }; } if (h === 'faelle') CA = 'faelle'; return { v: ['home', 'start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen', 'faelle', 'claude'].includes(h) ? h : 'home' }; }
+function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; if (h.startsWith('fall-')) { CA = 'faelle'; return { v: 'fall', id: h.slice(5) }; } if (h.startsWith('stoff-')) { CA = 'lernstoff'; return { v: 'fall', id: h.slice(6) }; } if (h === 'lernstoff') { CA = 'lernstoff'; return { v: 'faelle' }; } if (h === 'faelle') CA = 'faelle'; return { v: ['home', 'start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen', 'faelle', 'claude', 'timer'].includes(h) ? h : 'home' }; }
 function setCollapsed(v) { appEl.classList.toggle('collapsed', v); try { localStorage.setItem('pheSide', v ? '0' : '1'); } catch (e) {} hideTip(); }
 try { if (localStorage.getItem('pheSide') === '0' && innerWidth > 900) appEl.classList.add('collapsed'); } catch (e) {}
 function treeNode(s, active) {
@@ -358,12 +364,12 @@ function drawSide() {
   const ri = (v, on, ic, lbl, extra = '') => `<button class="ri ${on ? 'on' : ''}" data-go="${v}" ${extra}>${ic}<span>${lbl}</span></button>`;
   const sk = w => `<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px"><span class="sk" style="width:16px;height:16px;border-radius:4px"></span><span class="sk" style="height:12px;width:${w}%"></span></div>`;
   $('#rail').innerHTML = `<button class="logo" data-go="home" aria-label="Zur Übersicht" data-tip="Übersicht">§§</button>
-    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', !inCases && ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten')}${ri('faelle', inCases && CA === 'faelle', I.gavel, 'Fälle')}${ri('lernstoff', inCases && CA === 'lernstoff', I.book, 'Lern­stoff')}${ri('claude', r.v === 'claude', I.sparkles, 'Claude')}
+    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', !inCases && ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten')}${ri('faelle', inCases && CA === 'faelle', I.gavel, 'Fälle')}${ri('lernstoff', inCases && CA === 'lernstoff', I.book, 'Lern­stoff')}${ri('claude', r.v === 'claude', I.sparkles, 'Claude')}${ri('timer', r.v === 'timer', I.hourglass, 'Timer')}
     <span class="grow"></span>${ri('einstellungen', r.v === 'einstellungen', I.gear, '', 'aria-label="Einstellungen" data-tip="Einstellungen" style="min-height:36px"')}<div class="me" title="Michel Herrmann">MH</div>`;
   if (inCases && ready) return drawCaseSide(r);
   side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
   <div class="scroll">
-    <div class="grp">${nav('home', I.home, 'Übersicht').replace('class="nv', 'class="nv mob')}${nav('faelle', I.gavel, 'Fälle').replace('class="nv', 'class="nv mob')}${nav('lernstoff', I.book, 'Lernstoff').replace('class="nv', 'class="nv mob')}${nav('claude', I.sparkles, 'Claude').replace('class="nv', 'class="nv mob')}${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
+    <div class="grp">${nav('home', I.home, 'Übersicht').replace('class="nv', 'class="nv mob')}${nav('faelle', I.gavel, 'Fälle').replace('class="nv', 'class="nv mob')}${nav('lernstoff', I.book, 'Lernstoff').replace('class="nv', 'class="nv mob')}${nav('claude', I.sparkles, 'Claude').replace('class="nv', 'class="nv mob')}${nav('timer', I.hourglass, 'Timer').replace('class="nv', 'class="nv mob')}${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
     <div class="grp"><div class="lb"><span>Favoriten</span></div>${!ready ? sk(70) + sk(55) : favs.length ? `<ul class="tree">${favs.map(id => `<li><button class="nv ${id === active ? 'on' : ''}" data-open="${esc(id)}" title="${esc(pathOf(id))}">${I.star.replace('<svg', '<svg style="color:#dbb31c;fill:#dbb31c"')}<span>${esc(S.sets.get(id).name)}</span></button></li>`).join('')}</ul>` : '<p class="hint">Markiere ein Set mit dem Stern.</p>'}</div>
     <div class="grp"><div class="lb"><span>Sets</span><button id="sx" aria-label="Alle aufklappen" data-tip="${S.open.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="sn" aria-label="Set erstellen" data-tip="Set erstellen">${I.plus}</button></div>${!ready ? sk(70) + sk(50) + sk(60) : `<ul class="tree">${kids(null).map(s => treeNode(s, active)).join('')}</ul>` + (S.sets.size ? '' : '<p class="hint">Noch keine Sets.</p>')}</div>
   </div>
@@ -398,11 +404,12 @@ function render() {
   if (!S.db) { main.innerHTML = topbar('', '§§ Herrmann', 'Die Datenbank ist nicht erreichbar. Bitte Internetverbindung prüfen und die Seite neu laden.'); bindTop(); return; }
   if (!S.ready) return;
   closePops(); drawSide(); if (review) return drawReview();
-  const r = route(); appEl.classList.toggle('noside', r.v === 'home' || r.v === 'claude'); S.sel.clear(); S.ssel.clear();
+  const r = route(); appEl.classList.toggle('noside', r.v === 'home' || r.v === 'claude' || r.v === 'timer'); S.sel.clear(); S.ssel.clear();
   if (r.v === 'set') { if (S.sets.has(r.id)) vSet(r.id); else go('sets'); }
   else if (r.v === 'fall') { if (S.nodes.has(r.id) && (S.nodes.get(r.id).area || 'faelle') === CA) vNode(r.id); else go(RN()); }
   else if (r.v === 'wiederholen') startReview({ scope: null, mode: 'sr', label: 'Alle Karten' });
-  else ({ home: vHome, start: vStart, karten: vKarten, sets: vSets, papierkorb: vTrash, einstellungen: vSettings, faelle: vCases, claude: vClaude })[r.v]();
+  else ({ home: vHome, start: vStart, karten: vKarten, sets: vSets, papierkorb: vTrash, einstellungen: vSettings, faelle: vCases, claude: vClaude, timer: vTimer })[r.v]();
+  paintTimer(true);
   bindTop();
 }
 
@@ -969,7 +976,7 @@ function drawCaseSide(r) {
   const recent = [...S.nodes.values()].filter(n => n.kind === 'page' && (n.area || 'faelle') === CA).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 3);
   side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
   <div class="scroll">
-    <div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht</span></button><button class="nv mob" data-go="start">${I.cardsNav}<span>Karteikarten</span></button>${CA === 'lernstoff' ? `<button class="nv mob" data-go="faelle">${I.gavel}<span>Fälle</span></button>` : `<button class="nv mob" data-go="lernstoff">${I.book}<span>Lernstoff</span></button>`}<button class="nv mob" data-go="claude">${I.sparkles}<span>Claude</span></button><button class="nv ${r.v === 'faelle' ? 'on' : ''}" data-go="${RN()}">${AL().icon}<span>${AL().all}</span></button><button class="nv" id="cnp">${I.plus}<span>Neue Seite</span></button></div>
+    <div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht</span></button><button class="nv mob" data-go="start">${I.cardsNav}<span>Karteikarten</span></button>${CA === 'lernstoff' ? `<button class="nv mob" data-go="faelle">${I.gavel}<span>Fälle</span></button>` : `<button class="nv mob" data-go="lernstoff">${I.book}<span>Lernstoff</span></button>`}<button class="nv mob" data-go="claude">${I.sparkles}<span>Claude</span></button><button class="nv mob" data-go="timer">${I.hourglass}<span>Timer</span></button><button class="nv ${r.v === 'faelle' ? 'on' : ''}" data-go="${RN()}">${AL().icon}<span>${AL().all}</span></button><button class="nv" id="cnp">${I.plus}<span>Neue Seite</span></button></div>
     <div class="grp"><div class="lb"><span>Zuletzt bearbeitet</span></div>${recent.length ? `<ul class="tree">${recent.map(n => `<li><button class="nv ${n.id === active ? 'on' : ''}" data-node="${esc(n.id)}">${I.fileText}<span>${esc(ntitle(n))}</span></button></li>`).join('')}</ul>` : '<p class="hint">Noch keine Seiten.</p>'}</div>
     <div class="grp"><div class="lb"><span>Ordner</span><button id="cx" aria-label="Alle aufklappen" data-tip="${S.copen.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="cnf" aria-label="Ordner erstellen" data-tip="Ordner erstellen">${I.plus}</button></div>${nkids(null).length ? `<ul class="tree">${nkids(null).map(n => caseTreeNode(n, active)).join('')}</ul>` : `<p class="hint">${AL().hint}</p>`}</div>
   </div>
@@ -1284,6 +1291,164 @@ function loginScreen(msg = '') {
   $('#lf').onsubmit = async e => { e.preventDefault(); m(''); $('#lb').disabled = true; const { error } = await S.db.auth.signInWithPassword({ email: $('#le').value.trim(), password: $('#lp').value }); $('#lb').disabled = false; if (error) m(error.message === 'Invalid login credentials' ? 'E-Mail oder Passwort stimmt nicht.' : error.message === 'Email not confirmed' ? 'Die E-Mail-Adresse ist noch nicht bestätigt.' : error.message); else location.reload(); };
   $('#ls').onclick = async () => { m(''); const pw = $('#lp').value; if (pw.length < 8) return m('Das Passwort braucht mindestens 8 Zeichen.'); const { data, error } = await S.db.auth.signUp({ email: $('#le').value.trim(), password: pw }); if (error) return m(error.message); if (data.session) location.reload(); else m('Konto erstellt. Bitte die E-Mail-Adresse bestätigen (Link in der Mail), dann anmelden.'); };
 }
+/* ================= Timer (Countdowns, schwebendes Fenster) ================= */
+const TK = 'pheTimer', TPOS = 'pheTimerPos', TFL = 'pheTimerFloat';
+const lsGet = (k, d = null) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const tmFrom = r => ({ id: r.id, name: r.name || '', seconds: r.seconds, position: r.position || 0, createdAt: r.created_at, updatedAt: r.updated_at });
+function saveTimer(t) { t.updatedAt = new Date().toISOString(); t.createdAt = t.createdAt || t.updatedAt; S.timers.set(t.id, t); return write(() => ok(S.db.from('timers').upsert({ id: t.id, name: t.name, seconds: t.seconds, position: t.position || 0, created_at: t.createdAt, updated_at: t.updatedAt }))); }
+function delTimer(id) { S.timers.delete(id); return write(() => ok(S.db.from('timers').delete().eq('id', id))); }
+const tlist = () => [...S.timers.values()].sort((a, b) => (a.position - b.position) || (a.createdAt || '').localeCompare(b.createdAt || ''));
+const fmtDur = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return [h ? `${h} h` : '', m ? `${m} min` : '', x ? `${x} s` : ''].filter(Boolean).join(' ') || '0 s'; };
+const fmtClock = s => { s = Math.max(0, Math.ceil(s - 1e-6)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; const p = n => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`; };
+const tName = t => t.name || fmtDur(t.seconds);
+let RT = lsGet(TK); /* { id, name, total, endAt|null, left, done, float } */
+const saveRT = () => lsSet(TK, RT);
+const tLeft = () => !RT ? 0 : RT.done ? 0 : RT.endAt ? Math.max(0, (RT.endAt - Date.now()) / 1000) : RT.left;
+const tRunning = () => !!(RT && RT.endAt && !RT.done);
+/* Ton */
+let AC = null;
+function unlockAudio() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume().then(() => paintTimer(true)).catch(() => {}); else setTimeout(() => paintTimer(true)); } catch {} }
+const soundOk = () => !!AC && AC.state === 'running';
+document.addEventListener('pointerdown', () => { if (!soundOk()) unlockAudio(); });
+function playBell() {
+  try { unlockAudio(); if (!AC) return; const t0 = AC.currentTime + .05;
+    [0, .32, .64, 1.5, 1.82, 2.14].forEach(d => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = d < 1 ? 880 : 988; g.gain.setValueAtTime(.0001, t0 + d); g.gain.exponentialRampToValueAtTime(.28, t0 + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + d + .28); o.connect(g); g.connect(AC.destination); o.start(t0 + d); o.stop(t0 + d + .3); });
+  } catch {}
+}
+/* Steuerung */
+async function startTimer(t) {
+  unlockAudio();
+  if (RT && !RT.done && RT.id !== t.id && !(await ask('Laufenden Timer ersetzen?', `„${RT.name}“ läuft noch (${fmtClock(tLeft())} übrig). Es läuft immer nur ein Timer.`, 'Ersetzen'))) return;
+  RT = { id: t.id, name: tName(t), total: t.seconds, endAt: Date.now() + t.seconds * 1000, left: t.seconds, done: false, float: lsGet(TFL, true) !== false };
+  saveRT(); paintTimer(true);
+}
+function pauseTimer() { if (!tRunning()) return; RT.left = tLeft(); RT.endAt = null; saveRT(); paintTimer(true); }
+function resumeTimer() { if (!RT || RT.done || RT.endAt) return; unlockAudio(); RT.endAt = Date.now() + RT.left * 1000; saveRT(); paintTimer(true); }
+function toggleTimer() { tRunning() ? pauseTimer() : resumeTimer(); }
+function plusMin() { if (!RT || RT.done) return; const add = Math.min(60, 86400 - Math.ceil(tLeft())); if (add <= 0) return; if (RT.endAt) RT.endAt += add * 1000; else RT.left += add; RT.total = Math.min(86400, RT.total + add); saveRT(); paintTimer(true); }
+function restartTimer() { if (!RT) return; unlockAudio(); closeDone(); RT.endAt = Date.now() + RT.total * 1000; RT.left = RT.total; RT.done = false; saveRT(); paintTimer(true); }
+function stopTimer() { closeDone(); RT = null; saveRT(); paintTimer(true); }
+function setFloat(v) { lsSet(TFL, v); if (RT) { RT.float = v; saveRT(); } paintTimer(true); }
+let doneClose = null;
+function closeDone() { if (doneClose) { const c = doneClose; doneClose = null; c(); } }
+function finishTimer(sound = true) {
+  RT.done = true; RT.endAt = null; RT.left = 0; saveRT(); if (sound) playBell(); paintTimer(true);
+  toast(`Timer „${RT.name}“ ist abgelaufen`);
+  if (doneClose) return;
+  doneClose = modal(`${mhead('Zeit ist um', esc(`Dein Timer „${RT.name}“ (${fmtDur(RT.total)}) ist abgelaufen.`))}<div class="bf"><button class="btn" data-tr>${I.repeat}Nochmal starten</button><button class="btn pri" data-tok>OK</button></div>`, (d, close) => {
+    d._guard = c => { doneClose = null; c(); if (RT && RT.done) { RT = null; saveRT(); paintTimer(true); } };
+    d.querySelector('[data-tok]').onclick = () => d._close();
+    d.querySelector('[data-tr]').onclick = () => { const r = RT; doneClose = null; close(); if (r) { RT = r; restartTimer(); } };
+    setTimeout(() => d.querySelector('[data-tok]').focus());
+  }, 'sm');
+}
+/* Anzeige */
+const baseTitle = document.title;
+function paintTimer(full = false) {
+  const left = tLeft(); const clock = fmtClock(left); const run = tRunning(); const pct = RT && RT.total ? Math.min(100, Math.max(0, (1 - left / RT.total) * 100)) : 0;
+  document.title = RT && !RT.done ? `${clock} ${run ? '' : '(Pause) '}· ${baseTitle}` : RT && RT.done ? `Zeit ist um · ${baseTitle}` : baseTitle;
+  const rl = $('#rail [data-go="timer"]'); if (rl) { rl.classList.toggle('trun', !!RT); const sp = rl.querySelector('span'); if (sp) sp.textContent = RT && !RT.done ? clock : 'Timer'; }
+  const f = $('#ftimer');
+  if (f) {
+    const show = !!(RT && RT.float); if (f.hidden === show) { f.hidden = !show; if (show) placeFloat(); }
+    if (show) {
+      if (full) { f.querySelector('.ftn').textContent = RT.name; const tb = f.querySelector('[data-ft="toggle"]'); tb.innerHTML = run ? I.pause : I.play; tb.setAttribute('aria-label', run ? 'Pausieren' : 'Fortsetzen'); tb.dataset.tip = run ? 'Pausieren' : 'Fortsetzen'; tb.disabled = RT.done; f.querySelector('[data-ft="plus"]').disabled = RT.done; f.classList.toggle('paused', !run && !RT.done); f.classList.toggle('done', !!RT.done); f.querySelector('[data-ft="sound"]').hidden = soundOk() || !!RT.done; }
+      f.querySelector('.ftc').textContent = clock; f.querySelector('.ftbar i').style.width = pct + '%';
+    }
+  }
+  const c = $('#tcard');
+  if (c) {
+    if (full || !!RT !== !!c.dataset.has) return drawTCard();
+    const tc = c.querySelector('.tbig'); if (tc) tc.textContent = clock;
+    const ring = c.querySelector('.tring circle.fg'); if (ring) ring.style.strokeDashoffset = String(RING * (pct / 100));
+  }
+}
+const RING = 2 * Math.PI * 88;
+function drawTCard() {
+  const c = $('#tcard'); if (!c) return;
+  main.querySelectorAll('.tmc').forEach(el => el.classList.toggle('run', !!RT && el.dataset.tid === RT.id));
+  if (!RT) { c.dataset.has = ''; c.innerHTML = `<div class="tidle"><span class="ic lg">${I.hourglass}</span><div><b>Kein Timer läuft</b><p class="small muted">Starte unten einen deiner Timer. Er kann dann klein oben rechts mitlaufen.</p></div></div>`; return; }
+  c.dataset.has = '1'; const left = tLeft(); const run = tRunning(); const pct = Math.min(100, Math.max(0, (1 - left / RT.total) * 100));
+  c.innerHTML = `<div class="tact ${RT.done ? 'done' : run ? '' : 'paused'}">
+    <div class="tring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="bg" cx="100" cy="100" r="88"/><circle class="fg" cx="100" cy="100" r="88" style="stroke-dasharray:${RING};stroke-dashoffset:${RING * pct / 100}"/></svg><div class="tin"><span class="tbig" role="timer" aria-live="off">${fmtClock(left)}</span><span class="small muted">${RT.done ? 'Abgelaufen' : run ? 'läuft' : 'pausiert'}</span></div></div>
+    <div class="tside"><div><p class="small muted" style="margin:0">Aktueller Timer · ${fmtDur(RT.total)}</p><h2 class="tnm">${esc(RT.name)}</h2></div>
+      <div class="acts" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">${RT.done ? `<button class="btn pri" data-tc="restart">${I.repeat}Nochmal starten</button><button class="btn" data-tc="stop">${I.x}Schließen</button>` : `<button class="btn pri" data-tc="toggle">${run ? I.pause + 'Pausieren' : I.play + 'Fortsetzen'}</button><button class="btn" data-tc="plus">${I.plus}1 min</button><button class="btn" data-tc="restart">${I.repeat}Neu starten</button><button class="btn" data-tc="stop">${I.stop}Beenden</button>`}</div>
+      <label class="tchk"><input type="checkbox" id="tfl" ${RT.float ? 'checked' : ''}><span>Klein oben rechts anzeigen (frei verschiebbar)</span></label></div></div>`;
+  c.querySelectorAll('[data-tc]').forEach(b => b.onclick = () => ({ toggle: toggleTimer, plus: plusMin, restart: restartTimer, stop: stopTimer })[b.dataset.tc]());
+  $('#tfl').onchange = e => setFloat(e.target.checked);
+}
+/* Schwebendes Fenster */
+function placeFloat() {
+  const f = $('#ftimer'); if (!f || f.hidden) return; const w = f.offsetWidth, h = f.offsetHeight; const p = lsGet(TPOS);
+  let x = p ? p.x : innerWidth - w - 16, y = p ? p.y : (innerWidth < 700 ? 60 : 88);
+  if (p && p.right) x = innerWidth - w - p.right;
+  x = Math.max(8, Math.min(x, innerWidth - w - 8)); y = Math.max(8, Math.min(y, innerHeight - h - 8));
+  f.style.left = x + 'px'; f.style.top = y + 'px';
+}
+function initTimer() {
+  const f = document.createElement('div'); f.id = 'ftimer'; f.className = 'ftimer'; f.hidden = true; f.setAttribute('role', 'region'); f.setAttribute('aria-label', 'Laufender Timer');
+  f.innerHTML = `<div class="fth"><span class="ftg" aria-hidden="true">${I.grip}</span><span class="ftn"></span><button class="ftx ftm" data-ft="sound" hidden aria-label="Ton aktivieren" data-tip="Ton ist noch aus: klicken, damit es am Ende klingelt">${I.volOff}</button><button class="ftx" data-ft="hide" aria-label="Schwebendes Fenster ausblenden" data-tip="Ausblenden (Timer läuft weiter)">${I.x}</button></div><div class="ftc" role="timer">00:00</div><div class="ftbar"><i></i></div><div class="ftb"><button data-ft="toggle"></button><button data-ft="plus" aria-label="Eine Minute mehr" data-tip="+1 Minute">+1</button><button data-ft="stop" aria-label="Timer beenden" data-tip="Beenden">${I.stop}</button><button data-ft="open" aria-label="Timer-Seite öffnen" data-tip="Zur Timer-Seite">${I.maximize}</button></div>`;
+  document.body.append(f);
+  f.addEventListener('click', e => { const b = e.target.closest('[data-ft]'); if (!b || f._moved) return; ({ toggle: toggleTimer, plus: plusMin, stop: stopTimer, sound: () => { unlockAudio(); hideTip(); }, hide: () => setFloat(false), open: () => go('timer') })[b.dataset.ft](); });
+  let drag = null;
+  f.addEventListener('pointerdown', e => { if (e.button !== 0 || e.target.closest('button')) { f._moved = false; return; } const r = f.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY }; f._moved = false; f.setPointerCapture(e.pointerId); f.classList.add('drag'); e.preventDefault(); });
+  f.addEventListener('pointermove', e => { if (!drag) return; if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 3) f._moved = true; const w = f.offsetWidth, h = f.offsetHeight; f.style.left = Math.max(8, Math.min(e.clientX - drag.dx, innerWidth - w - 8)) + 'px'; f.style.top = Math.max(8, Math.min(e.clientY - drag.dy, innerHeight - h - 8)) + 'px'; });
+  const end = () => { if (!drag) return; drag = null; f.classList.remove('drag'); const x = parseFloat(f.style.left), y = parseFloat(f.style.top), w = f.offsetWidth; lsSet(TPOS, x + w / 2 > innerWidth / 2 ? { right: innerWidth - x - w, y } : { x, y }); };
+  f.addEventListener('pointerup', end); f.addEventListener('pointercancel', end);
+  f.addEventListener('keydown', e => { if (e.target !== f && !e.target.closest('.fth')) return; const k = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key]; if (!k) return; e.preventDefault(); const p = { x: parseFloat(f.style.left) + k[0], y: parseFloat(f.style.top) + k[1] }; lsSet(TPOS, p); placeFloat(); });
+  f.querySelector('.fth').tabIndex = 0; f.querySelector('.fth').setAttribute('aria-label', 'Fenster verschieben: Pfeiltasten');
+  addEventListener('resize', placeFloat);
+  if (RT && RT.endAt && !RT.done && Date.now() >= RT.endAt) finishTimer(true);
+  else if (RT && RT.done) finishTimer(false);
+  paintTimer(true);
+  setInterval(() => { if (!RT) return; if (tRunning() && tLeft() <= 0) return finishTimer(true); paintTimer(false); }, 250);
+  addEventListener('storage', e => { if (e.key === TK) { RT = lsGet(TK); paintTimer(true); } });
+}
+/* Timer-Seite */
+function timerDialog(t) {
+  const s = t ? t.seconds : 0; const h0 = Math.floor(s / 3600), m0 = Math.floor(s % 3600 / 60), x0 = s % 60;
+  modal(`${mhead(t ? 'Timer bearbeiten' : 'Timer erstellen', 'Bis zu 24 Stunden. Der Name ist optional.')}<div class="bb">
+    <div class="field"><label for="tn">Name</label><input type="text" id="tn" value="${esc(t ? t.name : '')}" placeholder="z. B. Lernblock" maxlength="60"></div>
+    <div class="field"><span class="flabel">Dauer *</span><div class="tdur"><label><input type="text" inputmode="numeric" id="th" value="${t ? h0 : ''}" placeholder="0" aria-label="Stunden" maxlength="2"><span>Std.</span></label><label><input type="text" inputmode="numeric" id="tm" value="${t ? m0 : ''}" placeholder="0" aria-label="Minuten" maxlength="4"><span>Min.</span></label><label><input type="text" inputmode="numeric" id="ts" value="${t ? x0 : ''}" placeholder="0" aria-label="Sekunden" maxlength="5"><span>Sek.</span></label></div>
+      <div class="tchips">${[[25, '25 min'], [50, '50 min'], [90, '90 min'], [5, '5 min Pause'], [10, '10 min Pause']].map(([m, l]) => `<button type="button" class="tag tchip" data-q="${m}">${l}</button>`).join('')}</div>
+      <p class="help err" id="terr" hidden></p></div></div>
+    <div class="bf"><button class="btn" data-close>Abbrechen</button>${t ? '' : '<button class="btn" id="tsv">Nur speichern</button>'}<button class="btn pri" id="tgo">${t ? 'Speichern' : I.play + 'Speichern und starten'}</button></div>`, (d, close) => {
+    const num = id => { const v = d.querySelector(id).value.trim(); return v === '' ? 0 : /^\d+$/.test(v) ? +v : NaN; };
+    d.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const m = +b.dataset.q; d.querySelector('#th').value = Math.floor(m / 60) || ''; d.querySelector('#tm').value = m % 60; d.querySelector('#ts').value = ''; if (!d.querySelector('#tn').value.trim() && b.textContent.includes('Pause')) d.querySelector('#tn').value = 'Pause'; d.querySelector('#terr').hidden = true; });
+    const submit = async start => {
+      const h = num('#th'), m = num('#tm'), x = num('#ts'); const er = d.querySelector('#terr');
+      const fail = msg => { er.textContent = msg; er.hidden = false; };
+      if ([h, m, x].some(Number.isNaN)) return fail('Bitte nur ganze Zahlen eingeben.');
+      const tot = h * 3600 + m * 60 + x; if (tot < 1) return fail('Gib eine Dauer an.'); if (tot > 86400) return fail('Ein Timer geht höchstens 24 Stunden.');
+      const nt = t ? { ...t } : { id: uid(), position: Math.max(-1, ...tlist().map(z => z.position)) + 1 };
+      nt.name = d.querySelector('#tn').value.trim(); nt.seconds = tot;
+      close(); try { await saveTimer(nt); } catch { return; }
+      if (RT && t && RT.id === t.id) { RT.name = tName(nt); saveRT(); }
+      toast(t ? 'Timer gespeichert' : 'Timer erstellt'); if (route().v === 'timer') vTimer();
+      if (start) startTimer(nt);
+    };
+    d.querySelector('#tgo').onclick = () => submit(!t); if (d.querySelector('#tsv')) d.querySelector('#tsv').onclick = () => submit(false);
+    d.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(!t); } }));
+    setTimeout(() => d.querySelector(t ? '#tn' : '#tm').focus(), 30);
+  });
+}
+function vTimer() {
+  const list = tlist();
+  main.innerHTML = topbar('Timer', 'Timer', 'Lege beliebig viele Timer bis 24 Stunden an. Der laufende Timer kann klein oben rechts mitlaufen und lässt sich frei verschieben.', `<button class="btn pri" id="tnew">${I.plus}Timer erstellen</button>`)
+  + `<div class="blk"><div class="stat" id="tcard"></div></div>
+  <div class="blk"><div class="shd"><h2>Deine Timer</h2></div>${list.length ? `<div class="tgrid">${list.map(t => `<div class="tmc" data-tid="${esc(t.id)}"><div class="tmt"><span class="tmd">${fmtClock(t.seconds)}</span><span class="tmn">${esc(t.name || fmtDur(t.seconds))}</span></div><div class="tma"><button class="iconbtn" data-tmenu="${esc(t.id)}" aria-label="Weitere Aktionen">${I.dots}</button><button class="tplay" data-tstart="${esc(t.id)}" aria-label="${esc(tName(t))} starten" data-tip="Starten">${I.play}</button></div></div>`).join('')}<button class="tmc tadd" id="tadd">${I.plus}<span>Neuer Timer</span></button></div>`
+  : `<div class="tbl"><div class="empty"><span class="ic lg">${I.hourglass}</span><h3>Noch keine Timer</h3><p>Lege deinen ersten Timer an, zum Beispiel 50 Minuten zum Lernen.</p><div class="acts" style="justify-content:center;margin-top:12px;gap:8px;flex-wrap:wrap">${[25, 50, 90].map(m => `<button class="btn" data-qt="${m}">${I.plus}${m} min</button>`).join('')}<button class="btn pri" data-qt="0">${I.plus}Eigener Timer</button></div></div></div>`}</div>`;
+  $('#tnew').onclick = () => timerDialog(null); $('#tadd') && ($('#tadd').onclick = () => timerDialog(null));
+  main.querySelectorAll('[data-qt]').forEach(b => b.onclick = async () => { const m = +b.dataset.qt; if (!m) return timerDialog(null); const t = { id: uid(), name: '', seconds: m * 60, position: 0 }; await saveTimer(t); vTimer(); });
+  main.querySelectorAll('[data-tstart]').forEach(b => b.onclick = () => startTimer(S.timers.get(b.dataset.tstart)));
+  main.querySelectorAll('[data-tmenu]').forEach(b => b.onclick = () => { const t = S.timers.get(b.dataset.tmenu); popMenu(b, [
+    { label: 'Starten', icon: I.play, act: () => startTimer(t) },
+    { label: 'Bearbeiten', icon: I.pen, act: () => timerDialog(t) },
+    { label: 'Duplizieren', icon: I.copy, act: async () => { const c = { ...t, id: uid(), createdAt: null, position: Math.max(...tlist().map(z => z.position)) + 1 }; await saveTimer(c); vTimer(); } },
+    { sep: 1 }, { label: 'Löschen', icon: I.trash, danger: true, act: async () => { if (await ask('Timer löschen?', `„${tName(t)}“ wird gelöscht.${RT && RT.id === t.id && !RT.done ? ' Der laufende Timer läuft bis zum Ende weiter.' : ''}`, 'Löschen', true)) { await delTimer(t.id); vTimer(); } } }]); });
+  drawTCard();
+}
 (async () => {
   drawSide(); skeleton();
   if (!window.supabase) { setStatus('Keine Verbindung'); render(); return; }
@@ -1292,7 +1457,7 @@ function loginScreen(msg = '') {
   if (!session) return loginScreen();
   S.uid = session.user.id;
   try { await loadAll(); } catch (e) { setStatus('Fehler beim Laden'); main.innerHTML = topbar('', '§§ Herrmann', 'Die Karten konnten nicht geladen werden: ' + esc(e && e.message || e)); bindTop(); return; }
-  initCPanel();
+  initCPanel(); initTimer();
   if (!live().length && !location.hash) location.hash = 'einstellungen';
   if (!location.hash) history.replaceState(null, '', '#home');
   render();
