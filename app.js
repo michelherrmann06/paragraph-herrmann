@@ -41,6 +41,9 @@ const I = {
   play: ic('M7 4v16l13 -8l-13 -8'),
   pause: ic('M6 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z', 'M14 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z'),
   stop: ic('M5 7a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z'),
+  calendar: ic('M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z', 'M16 3v4', 'M8 3v4', 'M4 11h16', 'M11 15h1', 'M12 15v3'),
+  checklist: ic('M9.615 20h-2.615a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8', 'M14 19l2 2l4 -4', 'M9 8h4', 'M9 12h2'),
+  target: ic('M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', 'M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0', 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'),
   hourglass: ic('M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1z', 'M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1z'),
   volOff: ic('M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602a5 5 0 0 1 -.535 .464', 'M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v2m0 4v8a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5', 'M3 3l18 18'),
   maximize: ic('M16 4h4v4', 'M14 10l6 -6', 'M8 20h-4v-4', 'M4 20l6 -6'),
@@ -193,7 +196,7 @@ document.addEventListener('keydown', e => {
 const anyOverlay = () => !!(layer.querySelector('.dlg:not(.out),.sheet:not(.out)') || $('.pop:not(.out)'));
 
 /* ================= Zustand & Speichern ================= */
-const S = { db: null, uid: null, imgUrls: {}, sets: new Map(), cards: new Map(), settings: { newPerDay: 0, retention: 0.9, favorites: [] }, stats: {}, ready: false, open: new Set(), sel: new Set(), ssel: new Set(), kf: { q: '', sort: 'updated', page: 0, types: new Set(), statuses: new Set(), tags: new Set() }, sf: { id: null, q: '', page: 0, sort: 'updated' }, setsF: { q: '', sort: 'updated', page: 0 }, nodes: new Map(), copen: new Set(), reqs: new Map(), timers: new Map() };
+const S = { db: null, uid: null, imgUrls: {}, sets: new Map(), cards: new Map(), settings: { newPerDay: 0, retention: 0.9, favorites: [] }, stats: {}, ready: false, open: new Set(), sel: new Set(), ssel: new Set(), kf: { q: '', sort: 'updated', page: 0, types: new Set(), statuses: new Set(), tags: new Set() }, sf: { id: null, q: '', page: 0, sort: 'updated' }, setsF: { q: '', sort: 'updated', page: 0 }, nodes: new Map(), copen: new Set(), reqs: new Map(), timers: new Map(), goals: new Map(), todos: new Map() };
 let review = null;
 const setStatus = t => { const el = $('#status'); if (el) el.textContent = t; S.statusText = t; };
 let wq = Promise.resolve();
@@ -286,6 +289,7 @@ async function loadAll() {
   const st = await S.db.from('settings').select('data').maybeSingle(); if (st.data) Object.assign(S.settings, st.data.data);
   const cn = await S.db.from('case_nodes').select('*'); S.nodes.clear(); if (!cn.error) (cn.data || []).forEach(r => S.nodes.set(r.id, nodeFrom(r)));
   const cr = await S.db.from('claude_requests').select('*'); S.reqs.clear(); if (!cr.error) (cr.data || []).forEach(r => S.reqs.set(r.id, reqFrom(r)));
+  const [gl, td] = await Promise.all([S.db.from('goals').select('*'), S.db.from('todos').select('*')]); S.goals.clear(); S.todos.clear(); if (!gl.error) (gl.data || []).forEach(r => S.goals.set(r.id, goalFrom(r))); if (!td.error) (td.data || []).forEach(r => S.todos.set(r.id, todoFrom(r)));
   const tm = await S.db.from('timers').select('*'); S.timers.clear(); if (!tm.error) (tm.data || []).forEach(r => S.timers.set(r.id, tmFrom(r)));
   const stats = await S.db.from('stats').select('day,data'); (stats.data || []).forEach(r => { S.stats[r.day] = { ...r.data }; });
   await loadImages();
@@ -339,7 +343,7 @@ function statusTag(c) { if (c.deletedAt) return '<span class="tag">Gelöscht</sp
 const moodChip = c => { const g = c.srs?.last_rating; return g ? `<span class="mood m${g}" role="img" aria-label="${MOOD[g]}" data-tip="${MOOD[g]}">${I['mood' + g]}</span>` : ''; };
 
 /* ================= Seitenleiste ================= */
-function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; if (h.startsWith('fall-')) { CA = 'faelle'; return { v: 'fall', id: h.slice(5) }; } if (h.startsWith('stoff-')) { CA = 'lernstoff'; return { v: 'fall', id: h.slice(6) }; } if (h === 'lernstoff') { CA = 'lernstoff'; return { v: 'faelle' }; } if (h === 'faelle') CA = 'faelle'; return { v: ['home', 'start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen', 'faelle', 'claude', 'timer'].includes(h) ? h : 'home' }; }
+function route() { const h = location.hash.slice(1); if (h.startsWith('set-')) return { v: 'set', id: h.slice(4) }; if (h.startsWith('fall-')) { CA = 'faelle'; return { v: 'fall', id: h.slice(5) }; } if (h.startsWith('stoff-')) { CA = 'lernstoff'; return { v: 'fall', id: h.slice(6) }; } if (h === 'lernstoff') { CA = 'lernstoff'; return { v: 'faelle' }; } if (h.startsWith('ziel-')) return { v: 'ziel', id: h.slice(5) }; if (['plan', 'plan-plan', 'plan-todos', 'plan-ziele'].includes(h)) return { v: 'plan' }; if (h === 'faelle') CA = 'faelle'; return { v: ['home', 'start', 'karten', 'sets', 'wiederholen', 'papierkorb', 'einstellungen', 'faelle', 'claude', 'timer'].includes(h) ? h : 'home' }; }
 function setCollapsed(v) { appEl.classList.toggle('collapsed', v); try { localStorage.setItem('pheSide', v ? '0' : '1'); } catch (e) {} hideTip(); }
 try { if (localStorage.getItem('pheSide') === '0' && innerWidth > 900) appEl.classList.add('collapsed'); } catch (e) {}
 function treeNode(s, active) {
@@ -364,12 +368,13 @@ function drawSide() {
   const ri = (v, on, ic, lbl, extra = '') => `<button class="ri ${on ? 'on' : ''}" data-go="${v}" ${extra}>${ic}<span>${lbl}</span></button>`;
   const sk = w => `<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px"><span class="sk" style="width:16px;height:16px;border-radius:4px"></span><span class="sk" style="height:12px;width:${w}%"></span></div>`;
   $('#rail').innerHTML = `<button class="logo" data-go="home" aria-label="Zur Übersicht" data-tip="Übersicht">§§</button>
-    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', !inCases && ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten')}${ri('faelle', inCases && CA === 'faelle', I.gavel, 'Fälle')}${ri('lernstoff', inCases && CA === 'lernstoff', I.book, 'Lern­stoff')}${ri('claude', r.v === 'claude', I.sparkles, 'Claude')}${ri('timer', r.v === 'timer', I.hourglass, 'Timer')}
+    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', !inCases && ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten')}${ri('faelle', inCases && CA === 'faelle', I.gavel, 'Fälle')}${ri('lernstoff', inCases && CA === 'lernstoff', I.book, 'Lern­stoff')}${ri('claude', r.v === 'claude', I.sparkles, 'Claude')}${ri('plan', ['plan', 'ziel'].includes(r.v), I.calendar, 'Lern­planer')}${ri('timer', r.v === 'timer', I.hourglass, 'Timer')}
     <span class="grow"></span>${ri('einstellungen', r.v === 'einstellungen', I.gear, '', 'aria-label="Einstellungen" data-tip="Einstellungen" style="min-height:36px"')}<div class="me" title="Michel Herrmann">MH</div>`;
   if (inCases && ready) return drawCaseSide(r);
+  if (['plan', 'ziel'].includes(r.v) && !review && ready) return drawPlanSide(r);
   side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
   <div class="scroll">
-    <div class="grp">${nav('home', I.home, 'Übersicht').replace('class="nv', 'class="nv mob')}${nav('faelle', I.gavel, 'Fälle').replace('class="nv', 'class="nv mob')}${nav('lernstoff', I.book, 'Lernstoff').replace('class="nv', 'class="nv mob')}${nav('claude', I.sparkles, 'Claude').replace('class="nv', 'class="nv mob')}${nav('timer', I.hourglass, 'Timer').replace('class="nv', 'class="nv mob')}${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
+    <div class="grp">${nav('home', I.home, 'Übersicht').replace('class="nv', 'class="nv mob')}${nav('faelle', I.gavel, 'Fälle').replace('class="nv', 'class="nv mob')}${nav('lernstoff', I.book, 'Lernstoff').replace('class="nv', 'class="nv mob')}${nav('claude', I.sparkles, 'Claude').replace('class="nv', 'class="nv mob')}${nav('plan', I.calendar, 'Lernplaner').replace('class="nv', 'class="nv mob')}${nav('timer', I.hourglass, 'Timer').replace('class="nv', 'class="nv mob')}${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
     <div class="grp"><div class="lb"><span>Favoriten</span></div>${!ready ? sk(70) + sk(55) : favs.length ? `<ul class="tree">${favs.map(id => `<li><button class="nv ${id === active ? 'on' : ''}" data-open="${esc(id)}" title="${esc(pathOf(id))}">${I.star.replace('<svg', '<svg style="color:#dbb31c;fill:#dbb31c"')}<span>${esc(S.sets.get(id).name)}</span></button></li>`).join('')}</ul>` : '<p class="hint">Markiere ein Set mit dem Stern.</p>'}</div>
     <div class="grp"><div class="lb"><span>Sets</span><button id="sx" aria-label="Alle aufklappen" data-tip="${S.open.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="sn" aria-label="Set erstellen" data-tip="Set erstellen">${I.plus}</button></div>${!ready ? sk(70) + sk(50) + sk(60) : `<ul class="tree">${kids(null).map(s => treeNode(s, active)).join('')}</ul>` + (S.sets.size ? '' : '<p class="hint">Noch keine Sets.</p>')}</div>
   </div>
@@ -407,8 +412,9 @@ function render() {
   const r = route(); appEl.classList.toggle('noside', r.v === 'home' || r.v === 'claude' || r.v === 'timer'); S.sel.clear(); S.ssel.clear();
   if (r.v === 'set') { if (S.sets.has(r.id)) vSet(r.id); else go('sets'); }
   else if (r.v === 'fall') { if (S.nodes.has(r.id) && (S.nodes.get(r.id).area || 'faelle') === CA) vNode(r.id); else go(RN()); }
+  else if (r.v === 'ziel') vGoal(r.id);
   else if (r.v === 'wiederholen') startReview({ scope: null, mode: 'sr', label: 'Alle Karten' });
-  else ({ home: vHome, start: vStart, karten: vKarten, sets: vSets, papierkorb: vTrash, einstellungen: vSettings, faelle: vCases, claude: vClaude, timer: vTimer })[r.v]();
+  else ({ home: vHome, start: vStart, karten: vKarten, sets: vSets, papierkorb: vTrash, einstellungen: vSettings, faelle: vCases, claude: vClaude, timer: vTimer, plan: vPlan })[r.v]();
   paintTimer(true);
   bindTop();
 }
@@ -528,7 +534,7 @@ function vHome() {
   const rows = flatTree().map(x => ({ s: x.s, c: countsOf(cardsIn(x.s.id, false)) })).filter(x => x.c.due).sort((a, b) => b.c.due - a.c.due).slice(0, 6);
   const recent = [...all].filter(x => x.srs?.last_review).sort((a, b) => b.srs.last_review.localeCompare(a.srs.last_review)).slice(0, 5);
   main.innerHTML = topbar('Dein Überblick', 'Willkommen zurück, Michel!', `${WD[now.getDay()]}, ${now.getDate()}. ${now.toLocaleDateString('de-DE', { month: 'long' })} · ${plural(st, 'Tag', 'Tage')} Streak`, `<button class="btn pri" id="wl" ${c.due + nl ? '' : 'disabled'}>Weiterlernen</button>`)
-  + `<div class="hgrid">
+  + `<div class="blk" id="hplan"></div><div class="hgrid">
     <div class="stat hc"><div class="hh">${I.clock}Lernzeit heute</div><div class="big"><b>${Math.floor(todayMin / 60)}</b>h <b>${todayMin % 60}</b>min</div>
       <div class="bars">${days.map((d, i) => `<div class="bc" title="${d.name}: ${d.min} min"><span class="bv">${d.min}</span><i class="${d.today ? 'td' : ''}" style="height:${Math.max(2, d.min / mx * 100)}%;animation-delay:${i * 40}ms"></i><span class="bl">${d.lbl}</span></div>`).join('')}</div></div>
     <div class="stat hc"><div class="hh">${I.flame}Streak</div><div class="big"><b>${st}</b>${st === 1 ? 'Tag' : 'Tage'}</div>
@@ -542,7 +548,7 @@ function vHome() {
   <div class="blk"><div class="shd"><h2 style="display:flex;align-items:center;gap:8px">Offene Fälle<span id="hcount"></span></h2><a href="#faelle" class="link">Alle Fälle</a></div><div class="tbl" id="hcases"></div></div>
   ${recent.length ? `<div class="blk"><div class="shd"><h2>Zuletzt abgefragt</h2></div><div class="tbl">${recent.map(x => `<div class="tw" style="grid-template-columns:minmax(0,1fr) auto"><div class="ctitle" data-view="${esc(x.id)}"><span class="ic">${TYPE_IC[x.content?.type || 'standard']}</span><div class="tx"><span class="t">${esc(titleOf(x))}</span></div></div>${statusTag(x)}</div>`).join('')}</div></div>` : ''}`;
   $('#wl').onclick = () => startReview({ scope: null, mode: 'sr', label: 'Alle Karten' });
-  drawHomeCases();
+  drawHomeCases(); drawHomePlan();
   main.querySelectorAll('[data-view]').forEach(el => el.onclick = () => viewCard(el.dataset.view));
   bindSetRows();
 }
@@ -976,7 +982,7 @@ function drawCaseSide(r) {
   const recent = [...S.nodes.values()].filter(n => n.kind === 'page' && (n.area || 'faelle') === CA).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 3);
   side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
   <div class="scroll">
-    <div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht</span></button><button class="nv mob" data-go="start">${I.cardsNav}<span>Karteikarten</span></button>${CA === 'lernstoff' ? `<button class="nv mob" data-go="faelle">${I.gavel}<span>Fälle</span></button>` : `<button class="nv mob" data-go="lernstoff">${I.book}<span>Lernstoff</span></button>`}<button class="nv mob" data-go="claude">${I.sparkles}<span>Claude</span></button><button class="nv mob" data-go="timer">${I.hourglass}<span>Timer</span></button><button class="nv ${r.v === 'faelle' ? 'on' : ''}" data-go="${RN()}">${AL().icon}<span>${AL().all}</span></button><button class="nv" id="cnp">${I.plus}<span>Neue Seite</span></button></div>
+    <div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht</span></button><button class="nv mob" data-go="start">${I.cardsNav}<span>Karteikarten</span></button>${CA === 'lernstoff' ? `<button class="nv mob" data-go="faelle">${I.gavel}<span>Fälle</span></button>` : `<button class="nv mob" data-go="lernstoff">${I.book}<span>Lernstoff</span></button>`}<button class="nv mob" data-go="claude">${I.sparkles}<span>Claude</span></button><button class="nv mob" data-go="plan">${I.calendar}<span>Lernplaner</span></button><button class="nv mob" data-go="timer">${I.hourglass}<span>Timer</span></button><button class="nv ${r.v === 'faelle' ? 'on' : ''}" data-go="${RN()}">${AL().icon}<span>${AL().all}</span></button><button class="nv" id="cnp">${I.plus}<span>Neue Seite</span></button></div>
     <div class="grp"><div class="lb"><span>Zuletzt bearbeitet</span></div>${recent.length ? `<ul class="tree">${recent.map(n => `<li><button class="nv ${n.id === active ? 'on' : ''}" data-node="${esc(n.id)}">${I.fileText}<span>${esc(ntitle(n))}</span></button></li>`).join('')}</ul>` : '<p class="hint">Noch keine Seiten.</p>'}</div>
     <div class="grp"><div class="lb"><span>Ordner</span><button id="cx" aria-label="Alle aufklappen" data-tip="${S.copen.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="cnf" aria-label="Ordner erstellen" data-tip="Ordner erstellen">${I.plus}</button></div>${nkids(null).length ? `<ul class="tree">${nkids(null).map(n => caseTreeNode(n, active)).join('')}</ul>` : `<p class="hint">${AL().hint}</p>`}</div>
   </div>
@@ -1290,6 +1296,189 @@ function loginScreen(msg = '') {
   const m = t => { $('#lm').textContent = t; };
   $('#lf').onsubmit = async e => { e.preventDefault(); m(''); $('#lb').disabled = true; const { error } = await S.db.auth.signInWithPassword({ email: $('#le').value.trim(), password: $('#lp').value }); $('#lb').disabled = false; if (error) m(error.message === 'Invalid login credentials' ? 'E-Mail oder Passwort stimmt nicht.' : error.message === 'Email not confirmed' ? 'Die E-Mail-Adresse ist noch nicht bestätigt.' : error.message); else location.reload(); };
   $('#ls').onclick = async () => { m(''); const pw = $('#lp').value; if (pw.length < 8) return m('Das Passwort braucht mindestens 8 Zeichen.'); const { data, error } = await S.db.auth.signUp({ email: $('#le').value.trim(), password: pw }); if (error) return m(error.message); if (data.session) location.reload(); else m('Konto erstellt. Bitte die E-Mail-Adresse bestätigen (Link in der Mail), dann anmelden.'); };
+}
+/* ================= Lernplaner (Lernziele, Plan, To-dos) ================= */
+const goalFrom = r => ({ id: r.id, name: r.name || '', kind: r.kind || 'klausur', date: r.date, setIds: r.set_ids || [], nodeIds: r.node_ids || [], createdAt: r.created_at, updatedAt: r.updated_at });
+const todoFrom = r => ({ id: r.id, text: r.text || '', date: r.date || null, goalId: r.goal_id || null, doneAt: r.done_at || null, position: r.position || 0, createdAt: r.created_at });
+function saveGoal(g) { g.updatedAt = new Date().toISOString(); g.createdAt = g.createdAt || g.updatedAt; S.goals.set(g.id, g); return write(() => ok(S.db.from('goals').upsert({ id: g.id, name: g.name, kind: g.kind, date: g.date, set_ids: g.setIds, node_ids: g.nodeIds, created_at: g.createdAt, updated_at: g.updatedAt }))); }
+function saveTodo(t) { t.createdAt = t.createdAt || new Date().toISOString(); S.todos.set(t.id, t); return write(() => ok(S.db.from('todos').upsert({ id: t.id, text: t.text, date: t.date, goal_id: t.goalId, done_at: t.doneAt, position: t.position || 0, created_at: t.createdAt, updated_at: new Date().toISOString() }))); }
+const delRow = (tbl, map, id) => { map.delete(id); return write(() => ok(S.db.from(tbl).delete().eq('id', id))); };
+const dOf = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const daysUntil = s => Math.round((dOf(s) - dOf(dayKey())) / 864e5);
+const fmtDay = (s, o = { weekday: 'short', day: 'numeric', month: 'long' }) => dOf(s).toLocaleDateString('de-DE', o);
+const leftTxt = n => n < 0 ? 'vorbei' : n === 0 ? 'heute' : n === 1 ? 'morgen' : `in ${n} Tagen`;
+const goalsSorted = (all = false) => [...S.goals.values()].filter(g => all || daysUntil(g.date) >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'de'));
+const gName = g => g.name || (g.kind === 'klausur' ? 'Klausur' : 'Lernziel');
+function goalData(g) {
+  const roots = g.setIds.filter(id => S.sets.has(id));
+  const cards = [...new Map(roots.flatMap(id => cardsIn(id, true)).map(c => [c.id, c])).values()]; const c = countsOf(cards);
+  const inG = n => g.nodeIds.includes(n.id) || nanc(n.id).some(a => g.nodeIds.includes(a.id));
+  const cases = allFaelle().filter(inG); const open = cases.filter(p => !p.doneAt);
+  const stoff = g.nodeIds.map(id => S.nodes.get(id)).filter(n => n && n.area === 'lernstoff');
+  const left = daysUntil(g.date); const days = Math.max(1, left);
+  const newCards = cards.filter(isNew).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+  const snap = lsGet('phePlan', {}); const k = g.id; const today = dayKey(); const sig = [g.date, ...g.setIds, '|', ...g.nodeIds].join(',');
+  Object.keys(snap).forEach(x => { if (snap[x].d !== today) delete snap[x]; });
+  if (!snap[k]) snap[k] = { d: today, nw: c.nw, open: open.length, sig };
+  else if (snap[k].sig !== sig) { const nd = Math.max(0, snap[k].nw - snap[k].nwNow), cd = Math.max(0, snap[k].open - snap[k].openNow); snap[k] = { d: today, nw: c.nw + nd, open: open.length + cd, sig }; }
+  snap[k].nwNow = c.nw; snap[k].openNow = open.length; lsSet('phePlan', snap);
+  const s0 = snap[k]; const past = left <= 0;
+  return { newCards, roots, cards, c, cases, open, stoff, left, past,
+    newT: past ? 0 : Math.ceil(s0.nw / days), newD: Math.max(0, s0.nw - c.nw),
+    caseT: past ? 0 : Math.ceil(s0.open / days), caseD: Math.max(0, s0.open - open.length),
+    pct: cards.length + cases.length ? Math.round(((cards.length - c.nw) + (cases.length - open.length)) / (cards.length + cases.length) * 100) : 0 };
+}
+const share = (n, days, i) => Math.floor((i + 1) * n / days) - Math.floor(i * n / days);
+const bar = (done, total) => `<span class="pbar"><i style="width:${total ? Math.min(100, done / total * 100) : 0}%"></i></span>`;
+function taskRows(g, d) {
+  const rows = [];
+  if (d.roots.length) {
+    rows.push({ ic: I.cardsNav, t: 'Neue Karten lernen', n: `${Math.min(d.newD, d.newT)} / ${d.newT}`, done: d.newD >= d.newT, b: bar(d.newD, d.newT), act: d.c.nw && d.newD < d.newT ? `<button class="btn sm" data-gl="${esc(g.id)}">${I.play}Lernen</button>` : '' });
+    rows.push({ ic: I.repeat, t: 'Fällige Wiederholungen', n: d.c.due ? `${d.c.due} offen` : 'erledigt', done: !d.c.due, b: '', act: d.c.due ? `<button class="btn sm" data-gr="${esc(g.id)}">${I.play}Wiederholen</button>` : '' });
+  }
+  if (d.cases.length) rows.push({ ic: I.gavel, t: 'Fälle lösen', n: `${Math.min(d.caseD, d.caseT)} / ${d.caseT}`, done: d.caseD >= d.caseT, b: bar(d.caseD, d.caseT), act: d.open.length && d.caseD < d.caseT ? `<button class="btn sm" data-gc="${esc(d.open[0].id)}">${I.fileText}Nächster Fall</button>` : '' });
+  return rows;
+}
+function goalCard(g, big = false) {
+  const d = goalData(g); const rows = taskRows(g, d);
+  const tds = todosFor(dayKey()).filter(t => t.goalId === g.id);
+  return `<div class="stat gcard">
+    <div class="ghead"><div class="gcount ${d.left <= 7 ? 'soon' : ''}"><b>${d.left < 0 ? '✓' : d.left === 0 ? '!' : d.left}</b><span>${d.left < 0 ? 'vorbei' : d.left === 0 ? 'Heute' : d.left === 1 ? 'Tag' : 'Tage'}</span></div>
+      <div class="gtt"><p class="small muted" style="margin:0">${g.kind === 'klausur' ? 'Klausur' : 'Lernziel'} · ${fmtDay(g.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p><h3><button class="lnk" data-gopen="${esc(g.id)}">${esc(gName(g))}</button></h3>
+      <div class="gprog">${bar(d.pct, 100)}<span class="small muted">${d.pct} % vorbereitet</span></div></div>
+      <button class="iconbtn" data-gmenu="${esc(g.id)}" aria-label="Weitere Aktionen">${I.dots}</button></div>
+    ${d.left === 0 ? `<p class="small muted" style="margin:0">Heute ist es so weit. Viel Erfolg!</p>${tds.length ? `<div class="gtasks">${tds.map(todoRow).join('')}</div>` : ''}` : d.past ? '' : rows.length ? `<div class="gtasks"><p class="lb2">Heute</p>${rows.map(r => `<div class="gtask ${r.done ? 'ok' : ''}"><span class="ic">${r.done ? I.check : r.ic}</span><span class="gt">${r.t}</span>${r.b}<span class="small muted gn">${r.n}</span><span class="ga">${r.act}</span></div>`).join('')}${tds.map(todoRow).join('')}</div>`
+      : `<p class="small muted" style="margin:0">Verknüpfe Sets oder Fälle-Ordner, dann verteilt die App den Stoff auf die Tage bis zum ${fmtDay(g.date, { day: 'numeric', month: 'long' })}. <button class="lnk" data-gedit="${esc(g.id)}">Inhalte hinzufügen</button></p>`}
+    ${big && (g.nodeIds.length || d.roots.length) ? `<div class="gtasks"><p class="lb2">Inhalte</p><div class="gchips">${d.roots.map(id => `<button class="tag" data-open="${esc(id)}">${I.stack}${esc(S.sets.get(id).name)}</button>`).join('')}${g.nodeIds.map(id => S.nodes.get(id)).filter(Boolean).map(n => `<button class="tag" data-nodego="${esc(n.id)}">${n.area === 'lernstoff' ? I.book : I.gavel}${esc(ntitle(n))}</button>`).join('')}</div></div>` : ''}
+  </div>`;
+}
+const todosFor = day => [...S.todos.values()].filter(t => t.date === day || (!t.doneAt && t.date && t.date < day)).sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.position - b.position);
+const todoRow = t => `<div class="todo ${t.doneAt ? 'ok' : ''}" data-tdrow="${esc(t.id)}"><button class="tdchk" data-tdchk="${esc(t.id)}" role="checkbox" aria-checked="${!!t.doneAt}" aria-label="Erledigt">${I.check}</button><span class="tdt">${esc(t.text)}</span>${t.date && t.date < dayKey() && !t.doneAt ? '<span class="tag due">überfällig</span>' : ''}${t.goalId && S.goals.has(t.goalId) ? `<span class="small muted tdg">${esc(gName(S.goals.get(t.goalId)))}</span>` : ''}${t.date && route().v === 'plan' && PT() === 'todos' ? `<span class="small muted">${fmtDay(t.date)}</span>` : ''}<button class="iconbtn sm" data-tdmenu="${esc(t.id)}" aria-label="Weitere Aktionen">${I.dots}</button></div>`;
+const PT = () => { const h = location.hash.slice(1); return h === 'plan-plan' ? 'plan' : h === 'plan-todos' ? 'todos' : h === 'plan-ziele' ? 'ziele' : 'uebersicht'; };
+function bindPlan(root = main) {
+  root.querySelectorAll('[data-gl]').forEach(b => b.onclick = () => { const g = S.goals.get(b.dataset.gl); const d = goalData(g); startReview({ cardIds: d.newCards.slice(0, Math.max(1, d.newT - d.newD)).map(c => c.id), mode: 'sr', label: `${gName(g)} · Neue Karten` }); });
+  root.querySelectorAll('[data-gr]').forEach(b => b.onclick = () => { const g = S.goals.get(b.dataset.gr); const d = goalData(g); startReview({ cardIds: d.cards.filter(isDue).map(c => c.id), mode: 'sr', label: `${gName(g)} · Wiederholen` }); });
+  root.querySelectorAll('[data-gc]').forEach(b => b.onclick = () => go('fall-' + b.dataset.gc));
+  root.querySelectorAll('[data-gopen]').forEach(b => b.onclick = () => go('ziel-' + b.dataset.gopen));
+  root.querySelectorAll('[data-gedit]').forEach(b => b.onclick = () => goalDialog(S.goals.get(b.dataset.gedit)));
+  root.querySelectorAll('[data-nodego]').forEach(b => b.onclick = () => { const n = S.nodes.get(b.dataset.nodego); go((n.area === 'lernstoff' ? 'stoff-' : 'fall-') + n.id); });
+  root.querySelectorAll('[data-open]').forEach(b => { if (!b.closest('#side')) b.onclick = () => go('set-' + b.dataset.open); });
+  root.querySelectorAll('[data-gmenu]').forEach(b => b.onclick = () => { const g = S.goals.get(b.dataset.gmenu); popMenu(b, [
+    { label: 'Bearbeiten', icon: I.pen, act: () => goalDialog(g) },
+    { label: 'To-do hinzufügen', icon: I.plus, act: () => todoDialog(null, g.id) },
+    { sep: 1 }, { label: 'Löschen', icon: I.trash, danger: true, act: async () => { if (await ask('Lernziel löschen?', `„${gName(g)}“ wird gelöscht. Deine Karten, Fälle und To-dos bleiben erhalten.`, 'Löschen', true)) { await delRow('goals', S.goals, g.id); if (route().v === 'ziel') go('plan-ziele'); else render(); } } }]); });
+  root.querySelectorAll('[data-tdchk]').forEach(b => b.onclick = async () => { const t = S.todos.get(b.dataset.tdchk); t.doneAt = t.doneAt ? null : new Date().toISOString(); b.closest('.todo').classList.toggle('ok', !!t.doneAt); b.setAttribute('aria-checked', !!t.doneAt); await saveTodo(t); setTimeout(() => { if (route().v === 'home') drawHomePlan(); else render(); }, 180); });
+  root.querySelectorAll('[data-tdmenu]').forEach(b => b.onclick = () => { const t = S.todos.get(b.dataset.tdmenu); popMenu(b, [
+    { label: 'Bearbeiten', icon: I.pen, act: () => todoDialog(t) },
+    { sep: 1 }, { label: 'Löschen', icon: I.trash, danger: true, act: async () => { await delRow('todos', S.todos, t.id); toast('To-do gelöscht'); render(); } }]); });
+}
+function goalDialog(g) {
+  const sel = { sets: new Set(g ? g.setIds : []), nodes: new Set(g ? g.nodeIds : []) }; let kind = g ? g.kind : 'klausur';
+  const setOpts = () => flatTree().map(({ s }) => ({ value: s.id, label: s.name, path: ancestors(s.id).map(a => a.name).join(' › ') }));
+  const nodeOpts = area => [...S.nodes.values()].filter(n => n.kind === 'folder' && (n.area || 'faelle') === area).map(n => ({ value: n.id, label: ntitle(n), path: nanc(n.id).map(ntitle).join(' › ') })).sort((a, b) => (a.path + a.label).localeCompare(b.path + b.label, 'de'));
+  const lbl = (set, map) => set.size ? [...set].map(map).filter(Boolean).join(', ') : '';
+  modal(`${mhead(g ? 'Lernziel bearbeiten' : 'Lernziel anlegen', 'Wähle eine Klausur oder ein anderes Ziel mit Datum und füll es mit Inhalten.')}<div class="bb"><div class="form" style="gap:20px">
+    <div class="seg full" role="radiogroup"><button type="button" data-k="klausur" class="${kind === 'klausur' ? 'on' : ''}">Klausur</button><button type="button" data-k="ziel" class="${kind === 'ziel' ? 'on' : ''}">Anderes Ziel</button></div>
+    <div class="field"><label for="gn">Name *</label><input type="text" id="gn" value="${esc(g ? g.name : '')}" placeholder="z. B. Sachenrecht" maxlength="80"></div>
+    <div class="field"><label for="gd">Datum *</label><input type="date" id="gd" value="${g ? g.date : ''}" min="${dayKey()}"></div>
+    <div class="field"><span class="flabel">Karteikarten-Sets</span><button type="button" class="field-trigger" id="gs"><span></span>${I.chevDown}</button><span class="help">Untersets sind automatisch dabei.</span></div>
+    <div class="field"><span class="flabel">Fälle-Ordner</span><button type="button" class="field-trigger" id="gf"><span></span>${I.chevDown}</button></div>
+    <div class="field"><span class="flabel">Lernstoff-Ordner</span><button type="button" class="field-trigger" id="gls"><span></span>${I.chevDown}</button></div>
+    <p class="help err" id="gerr" hidden></p></div></div>
+    <div class="bf"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="gok">${g ? 'Speichern' : 'Lernziel anlegen'}</button></div>`, (d, close) => {
+    const paint = () => {
+      const s = lbl(sel.sets, id => S.sets.get(id)?.name), f = lbl(new Set([...sel.nodes].filter(id => (S.nodes.get(id)?.area || 'faelle') === 'faelle')), id => S.nodes.get(id) && ntitle(S.nodes.get(id))), l = lbl(new Set([...sel.nodes].filter(id => S.nodes.get(id)?.area === 'lernstoff')), id => ntitle(S.nodes.get(id)));
+      [['#gs', s, 'Sets auswählen'], ['#gf', f, 'Ordner auswählen'], ['#gls', l, 'Ordner auswählen']].forEach(([id, v, ph]) => { const b = d.querySelector(id); b.classList.toggle('ph', !v); b.querySelector('span').textContent = v || ph; });
+    };
+    paint();
+    d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { kind = b.dataset.k; d.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); d.querySelector('#gn').placeholder = kind === 'klausur' ? 'z. B. Sachenrecht' : 'z. B. Strafrecht AT wiederholen'; });
+    const pick = (btn, opts, set, ph) => { btn.setAttribute('aria-expanded', 'true'); const cl = multiPick(btn, { placeholder: ph, options: opts, selected: set, onToggle: v => { set.has(v) ? set.delete(v) : set.add(v); paint(); } }); const obs = setInterval(() => { if (!document.querySelector('.pop:not(.out) .cmd')) { btn.setAttribute('aria-expanded', 'false'); clearInterval(obs); } }, 200); return cl; };
+    d.querySelector('#gs').onclick = e => pick(e.currentTarget, setOpts(), sel.sets, 'Set suchen …');
+    d.querySelector('#gf').onclick = e => pick(e.currentTarget, nodeOpts('faelle'), sel.nodes, 'Ordner suchen …');
+    d.querySelector('#gls').onclick = e => pick(e.currentTarget, nodeOpts('lernstoff'), sel.nodes, 'Ordner suchen …');
+    d.querySelector('#gok').onclick = async () => {
+      const name = d.querySelector('#gn').value.trim(), date = d.querySelector('#gd').value; const er = d.querySelector('#gerr');
+      if (!name) { er.textContent = 'Gib einen Namen ein.'; er.hidden = false; return d.querySelector('#gn').focus(); }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { er.textContent = 'Wähle ein Datum.'; er.hidden = false; return d.querySelector('#gd').focus(); }
+      const ng = g ? { ...g } : { id: uid() }; Object.assign(ng, { name, date, kind, setIds: [...sel.sets], nodeIds: [...sel.nodes] });
+      close(); try { await saveGoal(ng); } catch { return; } toast(g ? 'Lernziel gespeichert' : 'Lernziel angelegt'); render();
+    };
+    setTimeout(() => d.querySelector('#gn').focus(), 30);
+  });
+}
+function todoDialog(t, goalId = null) {
+  const gs = goalsSorted();
+  modal(`${mhead(t ? 'To-do bearbeiten' : 'To-do hinzufügen', '')}<div class="bb"><div class="form" style="gap:20px">
+    <div class="field"><label for="tdx">Aufgabe *</label><input type="text" id="tdx" value="${esc(t ? t.text : '')}" placeholder="z. B. AG-Fall 5 nacharbeiten" maxlength="200"></div>
+    <div class="field"><label for="tdd">Datum</label><input type="date" id="tdd" value="${t ? t.date || '' : dayKey()}"></div>
+    ${gs.length ? `<div class="field"><label for="tdg">Lernziel</label><select id="tdg"><option value="">Keins</option>${gs.map(g => `<option value="${esc(g.id)}" ${(t ? t.goalId : goalId) === g.id ? 'selected' : ''}>${esc(gName(g))}</option>`).join('')}</select></div>` : ''}
+    <p class="help err" id="tderr" hidden></p></div></div>
+    <div class="bf"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="tdok">${t ? 'Speichern' : 'Hinzufügen'}</button></div>`, (d, close) => {
+    const sub = async () => { const text = d.querySelector('#tdx').value.trim(); if (!text) { const er = d.querySelector('#tderr'); er.textContent = 'Gib eine Aufgabe ein.'; er.hidden = false; return; }
+      const nt = t ? { ...t } : { id: uid(), doneAt: null, position: S.todos.size }; Object.assign(nt, { text, date: d.querySelector('#tdd').value || null, goalId: d.querySelector('#tdg')?.value || null });
+      close(); try { await saveTodo(nt); } catch { return; } toast(t ? 'To-do gespeichert' : 'To-do hinzugefügt'); render(); };
+    d.querySelector('#tdok').onclick = sub; d.querySelector('#tdx').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sub(); } });
+    setTimeout(() => d.querySelector('#tdx').focus(), 30);
+  });
+}
+function drawPlanSide(r) {
+  const gs = goalsSorted(true); const tab = r.v === 'plan' ? PT() : null; const nv = (h, t, ic, lbl, cnt) => `<button class="nv ${tab === t ? 'on' : ''}" data-go="${h}">${ic}<span>${lbl}</span>${cnt ? `<span class="cnt">${cnt}</span>` : ''}</button>`;
+  const open = todosFor(dayKey()).filter(t => !t.doneAt).length;
+  side.innerHTML = `<div class="hd"><b>${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
+  <div class="scroll"><div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht (Home)</span></button><button class="nv mob" data-go="start">${I.cardsNav}<span>Karteikarten</span></button>${nv('plan', 'uebersicht', I.home, 'Übersicht')}${nv('plan-plan', 'plan', I.calendar, 'Mein Plan')}${nv('plan-todos', 'todos', I.checklist, 'To-dos', open)}${nv('plan-ziele', 'ziele', I.target, 'Lernziele')}</div>
+    <div class="grp"><div class="lb"><span>Deine Lernziele</span><button id="gnew" aria-label="Lernziel anlegen" data-tip="Lernziel anlegen">${I.plus}</button></div>${gs.length ? `<ul class="tree">${gs.map(g => `<li><button class="nv ${r.v === 'ziel' && r.id === g.id ? 'on' : ''}" data-go="ziel-${esc(g.id)}">${g.kind === 'klausur' ? I.gavel : I.target}<span>${esc(gName(g))}</span><span class="cnt">${daysUntil(g.date) < 0 ? '–' : daysUntil(g.date) === 0 ? 'heute' : daysUntil(g.date) + ' T'}</span></button></li>`).join('')}</ul>` : '<p class="hint">Noch keine Lernziele.</p>'}</div></div>
+  <div class="ft"><button class="nv" data-go="einstellungen">${I.gear}<span>Einstellungen</span></button></div>`;
+  $('#col').onclick = () => { if (innerWidth <= 900) appEl.classList.remove('open'); else setCollapsed(true); };
+  $('#gnew').onclick = () => goalDialog(null);
+}
+const emptyGoal = () => `<div class="tbl"><div class="empty"><span class="ic lg">${I.target}</span><h3>Lege dein erstes Lernziel an</h3><p>Wähle eine Klausur oder ein anderes Ziel mit Datum, füll es mit Inhalten und sieh hier jeden Tag, was ansteht.</p><div class="acts" style="justify-content:center;margin-top:12px"><button class="btn pri" data-gnew>${I.plus}Lernziel anlegen</button></div></div></div>`;
+function vPlan() {
+  const tab = PT(); const today = dayKey(); const gs = goalsSorted();
+  const addG = `<button class="btn pri" data-gnew>${I.plus}Lernziel anlegen</button>`, addT = `<button class="btn" data-tnew>${I.plus}To-do</button>`;
+  if (tab === 'uebersicht') {
+    const tds = todosFor(today).filter(t => !t.goalId || !gs.some(g => g.id === t.goalId));
+    main.innerHTML = topbar('Übersicht', new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), gs.length ? `Noch ${plural(gs.length, 'Lernziel', 'Lernziele')} vor dir. Das steht heute an.` : '', gs.length ? addT + addG : '')
+      + (gs.length ? `<div class="blk">${gs.map(g => goalCard(g)).join('')}</div>` : emptyGoal())
+      + `<div class="blk"><div class="shd"><h2>To-dos für heute</h2>${gs.length ? '' : addT}</div>${tds.length ? `<div class="stat tdlist">${tds.map(todoRow).join('')}</div>` : '<p class="small muted" style="margin:0">Keine weiteren To-dos für heute.</p>'}</div>`;
+  } else if (tab === 'plan') {
+    const last = gs.length ? gs.at(-1).date : null; const days = [];
+    const td = [...S.todos.values()].filter(t => t.date && t.date >= today);
+    const end = [last, ...td.map(t => t.date)].filter(Boolean).sort().at(-1);
+    if (end) for (let d = dOf(today); dayKey(d) <= end && days.length < 800; d.setDate(d.getDate() + 1)) days.push(dayKey(d));
+    const data = new Map(gs.map(g => [g.id, goalData(g)]));
+    main.innerHTML = topbar('Lernplaner', 'Mein Plan', 'Dein Plan Tag für Tag bis zur letzten Klausur. Die App verteilt neue Karten und offene Fälle gleichmäßig auf die Tage.', addT + addG)
+      + (!gs.length && !td.length ? emptyGoal() : `<div class="plist">${days.map(day => {
+        const ex = gs.filter(g => g.date === day); const act = gs.filter(g => g.date > day); const tdd = td.filter(t => t.date === day);
+        const items = act.map(g => { const d = data.get(g.id); const i = Math.round((dOf(day) - dOf(today)) / 864e5); const fut = (rem, tT, tD) => { const r = Math.max(0, rem - Math.max(0, tT - tD)); return share(r, Math.max(1, d.left - 1), i - 1); };
+          const nk = i === 0 ? d.newT : fut(d.c.nw, d.newT, d.newD), nf = i === 0 ? d.caseT : fut(d.open.length, d.caseT, d.caseD); const p = []; if (d.roots.length && nk) p.push(plural(nk, 'neue Karte', 'neue Karten')); if (d.cases.length && nf) p.push(plural(nf, 'Fall', 'Fälle')); return p.length ? `<div class="pi"><span class="dot"></span><b>${esc(gName(g))}:</b> ${p.join(', ')}</div>` : ''; }).join('');
+        return `<div class="pday ${day === today ? 'today' : ''} ${ex.length ? 'exam' : ''}"><div class="pdate"><b>${dOf(day).getDate()}</b><span>${dOf(day).toLocaleDateString('de-DE', { weekday: 'short', month: 'short' })}</span></div><div class="pbody">${day === today ? '<span class="tag">Heute</span>' : ''}${ex.map(g => `<div class="pex">${I.gavel}<b>${esc(gName(g))}</b><span>${g.kind === 'klausur' ? 'Klausur' : 'Ziel'}</span></div>`).join('')}${items}${tdd.map(todoRow).join('')}${!ex.length && !items && !tdd.length ? '<span class="small muted">Nichts geplant</span>' : ''}</div></div>`; }).join('')}</div>`);
+  } else if (tab === 'todos') {
+    const all = [...S.todos.values()].sort((a, b) => !!a.doneAt - !!b.doneAt || (a.date || '9').localeCompare(b.date || '9') || a.position - b.position);
+    const openT = all.filter(t => !t.doneAt), doneT = all.filter(t => t.doneAt);
+    main.innerHTML = topbar('Lernplaner', 'To-dos', 'Eigene Aufgaben mit Datum, auf Wunsch einem Lernziel zugeordnet.', `<button class="btn pri" data-tnew>${I.plus}To-do hinzufügen</button>`)
+      + (all.length ? `<div class="blk"><div class="stat tdlist">${openT.length ? openT.map(todoRow).join('') : '<p class="small muted" style="margin:0">Alles erledigt.</p>'}</div></div>${doneT.length ? `<div class="blk"><div class="shd"><h2>Erledigt</h2></div><div class="stat tdlist">${doneT.slice(0, 50).map(todoRow).join('')}</div></div>` : ''}`
+      : `<div class="tbl"><div class="empty"><span class="ic lg">${I.checklist}</span><h3>Noch keine To-dos</h3><p>Lege Aufgaben an, die du an einem bestimmten Tag erledigen willst.</p><div class="acts" style="justify-content:center;margin-top:12px"><button class="btn pri" data-tnew>${I.plus}To-do hinzufügen</button></div></div></div>`);
+  } else {
+    const all = goalsSorted(true);
+    main.innerHTML = topbar('Lernplaner', 'Lernziele', 'Deine Klausuren und Ziele mit Datum und Inhalten.', addG)
+      + (all.length ? `<div class="tbl"><div class="th g-goal"><span>Lernziel</span><span class="hide">Datum</span><span>Noch</span><span class="hide">Vorbereitet</span><span></span></div>${all.map(g => { const d = goalData(g); return `<div class="tw g-goal"><button class="nm" data-gopen="${esc(g.id)}"><span class="ic">${g.kind === 'klausur' ? I.gavel : I.target}</span><span>${esc(gName(g))}</span></button><span class="small muted hide">${fmtDay(g.date, { day: 'numeric', month: 'long', year: 'numeric' })}</span><span class="small">${leftTxt(d.left)}</span><span class="hide gprog">${bar(d.pct, 100)}<span class="small muted">${d.pct} %</span></span><div class="acts"><button class="iconbtn" data-gmenu="${esc(g.id)}" aria-label="Weitere Aktionen">${I.dots}</button></div></div>`; }).join('')}</div>` : emptyGoal());
+  }
+  main.querySelectorAll('[data-gnew]').forEach(b => b.onclick = () => goalDialog(null));
+  main.querySelectorAll('[data-tnew]').forEach(b => b.onclick = () => todoDialog(null));
+  bindPlan();
+}
+function vGoal(id) {
+  const g = S.goals.get(id); if (!g) return go('plan-ziele');
+  main.innerHTML = topbar('', esc(gName(g)), '', `<button class="btn" data-tnew>${I.plus}To-do</button><button class="btn" data-gedit="${esc(g.id)}">${I.pen}Bearbeiten</button>`, `<button data-go="plan-ziele">Lernziele</button>${crumbSep}<span aria-current="page">${esc(gName(g))}</span>`) + `<div class="blk">${goalCard(g, true)}</div>`;
+  main.querySelector('[data-tnew]').onclick = () => todoDialog(null, g.id);
+  bindPlan();
+}
+function drawHomePlan() {
+  const box = $('#hplan'); if (!box) return; const gs = goalsSorted();
+  if (!gs.length) { box.innerHTML = `<div class="stat hplan0"><span class="ic lg">${I.target}</span><div><b>Klausuren im Blick</b><p class="small muted">Lege deine Klausuren mit Datum an. Hier siehst du dann den Countdown und was heute ansteht.</p></div><button class="btn" data-gnew>${I.plus}Lernziel anlegen</button></div>`; box.querySelector('[data-gnew]').onclick = () => goalDialog(null); return; }
+  const g = gs[0]; const more = gs.slice(1, 4); const otd = todosFor(dayKey()).filter(t => !t.doneAt && t.goalId !== g.id).length;
+  box.innerHTML = goalCard(g) + (more.length || otd ? `<div class="gmore">${more.map(x => `<button class="tag" data-gopen="${esc(x.id)}">${x.kind === 'klausur' ? I.gavel : I.target}${esc(gName(x))} · ${leftTxt(daysUntil(x.date))}</button>`).join('')}${otd ? `<button class="tag" data-go="plan">${I.checklist}${plural(otd, 'weiteres To-do', 'weitere To-dos')} heute</button>` : ''}<button class="tag" data-go="plan-plan">${I.calendar}Zum Lernplan</button></div>` : '');
+  bindPlan(box);
 }
 /* ================= Timer (Countdowns, schwebendes Fenster) ================= */
 const TK = 'pheTimer', TPOS = 'pheTimerPos', TFL = 'pheTimerFloat';
