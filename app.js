@@ -315,8 +315,18 @@ async function runImport(box, files) {
     for (let i = 0; i < cards.length; i += 200) { const part = cards.slice(i, i + 200).map(x => ({ id: x.id, type: x.content.type, content: x.content, setIds: x.setIds || [], images: x.images || [], tags: x.tags || [], createdAt: x.createdAt, updatedAt: x.updatedAt || x.createdAt })); await ok(S.db.from('cards').upsert(part.map(toRow))); part.forEach(x => S.cards.set(x.id, x)); done += part.length; tick('gespeichert'); }
     nSets = sets.length; nCards = cards.length;
   }
-  if (imgs.length) { total = imgs.length; done = 0; for (const f of imgs) { await S.db.storage.from('bilder').upload(S.uid + '/' + f.name, f, { upsert: true }); done++; tick('Bilder hochgeladen'); } await loadImages(); }
-  out(`<p><span style="font-weight:700">Fertig.</span> ${nSets} Sets, ${nCards} Karten und ${imgs.length} Bilder importiert.</p>`); drawSide();
+  const fails = [];
+  if (imgs.length) { total = imgs.length; done = 0; tick('Bilder hochgeladen');
+    for (const f of imgs) {
+      let err = null;
+      try { const r = await Promise.race([S.db.storage.from('bilder').upload(S.uid + '/' + f.name, f, { upsert: true, contentType: f.type || 'image/png' }), new Promise(res => setTimeout(() => res({ error: { message: 'Zeitüberschreitung (keine Antwort nach 45 s)' } }), 45000))]); err = r && r.error; }
+      catch (e) { err = e; }
+      if (err) fails.push(`${f.name}: ${err.message || err}`);
+      done++; tick('Bilder hochgeladen');
+    }
+    await loadImages(); }
+  out(`<p><span style="font-weight:700">${fails.length ? 'Fertig, aber mit Fehlern.' : 'Fertig.'}</span> ${nSets} Sets, ${nCards} Karten und ${imgs.length - fails.length} von ${imgs.length} Bildern importiert.</p>${fails.length ? `<p class="small" style="color:var(--destructive)">Nicht hochgeladen:<br>${fails.slice(0, 8).map(esc).join('<br>')}${fails.length > 8 ? `<br>… und ${fails.length - 8} weitere` : ''}</p>` : ''}`); drawSide();
+  if (fails.length) console.warn('Bild-Upload fehlgeschlagen', fails);
 }
 
 function fmtLong(ms) { const m = ms / MIN; if (m < 60) return Math.max(1, Math.round(m)) + ' Min.'; const h = m / 60; if (h < 24) return Math.round(h) + ' Std.'; const d = h / 24; if (d < 1.5) return 'morgen'; if (d < 31) return Math.round(d) + ' Tagen'; if (d < 365) return String(+(d / 30.4).toFixed(1)).replace('.', ',') + ' Mon.'; return String(+(d / 365).toFixed(1)).replace('.', ',') + ' J.'; }
