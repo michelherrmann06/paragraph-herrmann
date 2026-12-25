@@ -198,6 +198,20 @@ const anyOverlay = () => !!(layer.querySelector('.dlg:not(.out),.sheet:not(.out)
 /* ================= Zustand & Speichern ================= */
 const S = { db: null, uid: null, imgUrls: {}, sets: new Map(), cards: new Map(), settings: { newPerDay: 0, retention: 0.9, favorites: [] }, stats: {}, ready: false, open: new Set(), sel: new Set(), ssel: new Set(), kf: { q: '', sort: 'updated', page: 0, types: new Set(), statuses: new Set(), tags: new Set() }, sf: { id: null, q: '', page: 0, sort: 'updated' }, setsF: { q: '', sort: 'updated', page: 0 }, nodes: new Map(), copen: new Set(), reqs: new Map(), timers: new Map(), goals: new Map(), todos: new Map() };
 let review = null;
+/* Installierbare App (PWA) */
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const b = document.getElementById('instbox'); if (b) b.innerHTML = installHTML(); });
+addEventListener('appinstalled', () => { installEvt = null; toast('App installiert'); const b = document.getElementById('instbox'); if (b) b.innerHTML = installHTML(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+function installHTML() {
+  if (isStandalone()) return `<p class="small">${I.checkCircle} Die App ist auf diesem Gerät installiert.</p>`;
+  if (installEvt) return `<p class="small muted">Installiere §§ Herrmann als eigene App: eigenes Fenster, Symbol im Startmenü bzw. auf dem Startbildschirm.</p><button class="btn pri sm" id="instgo" style="align-self:flex-start">${I.upload}App installieren</button>`;
+  if (isIOS()) return `<p class="small muted">So installierst du die App auf dem iPhone oder iPad:</p><ol class="small inststeps"><li>Diese Seite in <b>Safari</b> öffnen.</li><li>Unten auf <b>Teilen</b> tippen (Quadrat mit Pfeil nach oben).</li><li><b>Zum Home-Bildschirm</b> wählen und auf <b>Hinzufügen</b> tippen.</li></ol>`;
+  return `<p class="small muted">In <b>Chrome</b> oder <b>Edge</b>: rechts in der Adressleiste auf das Symbol „App installieren“ klicken (Bildschirm mit Pfeil) oder im Menü ⋮ „Installieren“ bzw. „Apps → Diese Website als App installieren“ wählen. Opera GX bietet das nicht zuverlässig an. Auf Android-Handys: Menü ⋮ → „App installieren“.</p>`;
+}
+document.addEventListener('click', async e => { if (!e.target.closest('#instgo') || !installEvt) return; const ev = installEvt; installEvt = null; ev.prompt(); try { await ev.userChoice; } catch {} const b = document.getElementById('instbox'); if (b) b.innerHTML = installHTML(); });
 /* Karteikarten-Stand merken: pausierte Abfrage und letzte Ansicht */
 let parked = null, keepReview = false, cardsPos = { h: 'start', y: 0 };
 const CARD_V = ['start', 'sets', 'set', 'karten', 'papierkorb'];
@@ -673,6 +687,7 @@ function vSettings() {
       <div class="field"><label for="npd">Neue Karten pro Tag</label><input type="number" id="npd" min="0" step="5" value="${S.settings.newPerDay || 0}" style="max-width:160px"><span class="help">0 heißt: keine Begrenzung.</span></div>
       <div class="field"><label for="ret">Gewünschte Behaltensquote</label><select id="ret" style="max-width:240px">${[0.8, 0.85, 0.9, 0.93, 0.95].map(v => `<option value="${v}" ${Math.abs((S.settings.retention || 0.9) - v) < 1e-6 ? 'selected' : ''}>${Math.round(v * 100)} %${v === 0.9 ? ' (empfohlen)' : ''}</option>`).join('')}</select><span class="help">Höher heißt: kürzere Abstände, mehr Wiederholungen.</span></div>
       <button class="btn pri" id="sv" style="align-self:flex-start">Speichern</button></div>
+    <div class="stat"><h3>App installieren</h3><div id="instbox" style="display:flex;flex-direction:column;gap:12px">${installHTML()}</div></div>
     <div class="stat"><h3>Bestand</h3><p class="small">${all.length} Karten in ${S.sets.size} Sets</p><p class="small muted" style="margin-top:-12px">${ty.standard} Standard, ${ty.schema} Schema, ${ty.problem} Problem</p>
       <h3>Import aus Constellatio</h3><p class="small muted">Wähle die Datei karten.json und die Bilder aus dem Ordner „bilder“ (Vault › Projekte › Lern-App › Import). Vorhandenes wird übersprungen.</p><div id="imp"><label class="btn sm" style="cursor:pointer">${I.upload}Dateien auswählen<input type="file" id="imf" multiple accept=".json,image/*" style="display:none"></label></div></div>
     <div class="stat"><h3>Claude</h3><p class="small">Wo sich Claude öffnet, wenn du links „Claude“ oder rechts die Claude-Leiste (Strg + J) benutzt.</p>${targetSeg()}</div>
