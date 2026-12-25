@@ -198,6 +198,20 @@ const anyOverlay = () => !!(layer.querySelector('.dlg:not(.out),.sheet:not(.out)
 /* ================= Zustand & Speichern ================= */
 const S = { db: null, uid: null, imgUrls: {}, sets: new Map(), cards: new Map(), settings: { newPerDay: 0, retention: 0.9, favorites: [] }, stats: {}, ready: false, open: new Set(), sel: new Set(), ssel: new Set(), kf: { q: '', sort: 'updated', page: 0, types: new Set(), statuses: new Set(), tags: new Set() }, sf: { id: null, q: '', page: 0, sort: 'updated' }, setsF: { q: '', sort: 'updated', page: 0 }, nodes: new Map(), copen: new Set(), reqs: new Map(), timers: new Map(), goals: new Map(), todos: new Map() };
 let review = null;
+/* Karteikarten-Stand merken: pausierte Abfrage und letzte Ansicht */
+let parked = null, keepReview = false, cardsPos = { h: 'start', y: 0 };
+const CARD_V = ['start', 'sets', 'set', 'karten', 'papierkorb'];
+const inCardArea = () => CARD_V.includes(route().v) && !location.hash.startsWith('#fall-');
+function parkReview() { if (review) { review.y = scrollY; parked = review; review = null; } else if (inCardArea()) cardsPos = { h: location.hash.slice(1) || 'start', y: scrollY }; }
+function unpark() {
+  review = parked; parked = null; const r = review; const okId = id => S.cards.has(id) && !S.cards.get(id).deletedAt;
+  r.queue = r.queue.filter(okId); r.learning = r.learning.filter(x => okId(x.id));
+  if (r.cur) { r.cur = S.cards.get(r.cur.id) || r.cur; if (!okId(r.cur.id)) { r.phase = 'front'; if (r.queue.length || r.learning.length) nextCard(); else { review = null; } } }
+}
+function resumeCards() {
+  if (parked) { unpark(); const y = review ? review.y || 0 : 0; const h = review ? review.h : cardsPos.h; if (location.hash.slice(1) !== h) { keepReview = !!review; location.hash = h; } else render(); setTimeout(() => scrollTo(0, y), 40); return; }
+  const { h, y } = cardsPos; if (location.hash.slice(1) !== h) location.hash = h; else render(); setTimeout(() => scrollTo(0, y), 60);
+}
 const setStatus = t => { const el = $('#status'); if (el) el.textContent = t; S.statusText = t; };
 let wq = Promise.resolve();
 function write(fn) {
@@ -378,13 +392,13 @@ function drawSide() {
   const ri = (v, on, ic, lbl, extra = '') => `<button class="ri ${on ? 'on' : ''}" data-go="${v}" ${extra}>${ic}<span>${lbl}</span></button>`;
   const sk = w => `<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px"><span class="sk" style="width:16px;height:16px;border-radius:4px"></span><span class="sk" style="height:12px;width:${w}%"></span></div>`;
   $('#rail').innerHTML = `<button class="logo" data-go="home" aria-label="Zur Übersicht" data-tip="Übersicht">§§</button>
-    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', !inCases && ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten')}${ri('faelle', inCases && CA === 'faelle', I.gavel, 'Fälle')}${ri('lernstoff', inCases && CA === 'lernstoff', I.book, 'Lern­stoff')}${ri('claude', r.v === 'claude', I.sparkles, 'Claude')}${ri('plan', ['plan', 'ziel'].includes(r.v), I.calendar, 'Lern­planer')}${ri('timer', r.v === 'timer', I.hourglass, 'Timer')}
+    ${ri('home', r.v === 'home', I.home, 'Home')}${ri('karten', false, I.search, 'Suche', 'data-search="1"')}${ri('start', !inCases && ['start', 'sets', 'set', 'papierkorb', 'karten', 'wiederholen'].includes(r.v), I.cardsNav, 'Kartei­karten', 'data-cards="1"' + (parked ? ' data-park="1"' : ''))}${ri('faelle', inCases && CA === 'faelle', I.gavel, 'Fälle')}${ri('lernstoff', inCases && CA === 'lernstoff', I.book, 'Lern­stoff')}${ri('claude', r.v === 'claude', I.sparkles, 'Claude')}${ri('plan', ['plan', 'ziel'].includes(r.v), I.calendar, 'Lern­planer')}${ri('timer', r.v === 'timer', I.hourglass, 'Timer')}
     <span class="grow"></span>${ri('einstellungen', r.v === 'einstellungen', I.gear, '', 'aria-label="Einstellungen" data-tip="Einstellungen" style="min-height:36px"')}<div class="me" title="Michel Herrmann">MH</div>`;
   if (inCases && ready) return drawCaseSide(r);
   if (['plan', 'ziel'].includes(r.v) && !review && ready) return drawPlanSide(r);
   side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
   <div class="scroll">
-    <div class="grp">${nav('home', I.home, 'Übersicht').replace('class="nv', 'class="nv mob')}${nav('faelle', I.gavel, 'Fälle').replace('class="nv', 'class="nv mob')}${nav('lernstoff', I.book, 'Lernstoff').replace('class="nv', 'class="nv mob')}${nav('claude', I.sparkles, 'Claude').replace('class="nv', 'class="nv mob')}${nav('plan', I.calendar, 'Lernplaner').replace('class="nv', 'class="nv mob')}${nav('timer', I.hourglass, 'Timer').replace('class="nv', 'class="nv mob')}${nav('start', I.home, 'Start')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
+    <div class="grp">${nav('home', I.home, 'Übersicht').replace('class="nv', 'class="nv mob')}${nav('faelle', I.gavel, 'Fälle').replace('class="nv', 'class="nv mob')}${nav('lernstoff', I.book, 'Lernstoff').replace('class="nv', 'class="nv mob')}${nav('claude', I.sparkles, 'Claude').replace('class="nv', 'class="nv mob')}${nav('plan', I.calendar, 'Lernplaner').replace('class="nv', 'class="nv mob')}${nav('timer', I.hourglass, 'Timer').replace('class="nv', 'class="nv mob')}${nav('start', I.home, 'Start').replace('data-go="start"', 'data-go="start" data-cards="1"')}${nav('karten', I.cards, 'Meine Karten')}${nav('sets', I.sets, 'Meine Sets')}${nav('wiederholen', I.repeat, 'Wiederholen', todo > 99 ? '99+' : todo || '')}${nav('papierkorb', I.trash, 'Papierkorb', trash || '')}</div>
     <div class="grp"><div class="lb"><span>Favoriten</span></div>${!ready ? sk(70) + sk(55) : favs.length ? `<ul class="tree">${favs.map(id => `<li><button class="nv ${id === active ? 'on' : ''}" data-open="${esc(id)}" title="${esc(pathOf(id))}">${I.star.replace('<svg', '<svg style="color:#dbb31c;fill:#dbb31c"')}<span>${esc(S.sets.get(id).name)}</span></button></li>`).join('')}</ul>` : '<p class="hint">Markiere ein Set mit dem Stern.</p>'}</div>
     <div class="grp"><div class="lb"><span>Sets</span><button id="sx" aria-label="Alle aufklappen" data-tip="${S.open.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="sn" aria-label="Set erstellen" data-tip="Set erstellen">${I.plus}</button></div>${!ready ? sk(70) + sk(50) + sk(60) : `<ul class="tree">${kids(null).map(s => treeNode(s, active)).join('')}</ul>` + (S.sets.size ? '' : '<p class="hint">Noch keine Sets.</p>')}</div>
   </div>
@@ -397,13 +411,13 @@ function drawSide() {
 function newAllowed(nw) { const today = S.stats[dayKey()] || {}; return S.settings.newPerDay > 0 ? Math.min(nw, Math.max(0, S.settings.newPerDay - (today.newCards || 0))) : nw; }
 
 /* ================= Navigation ================= */
-function go(h) { if (review && !h.startsWith('#')) review = null; if (location.hash !== '#' + h) location.hash = h; else render(); }
-window.addEventListener('hashchange', () => { flushPage(); pageSave = null; review = null; render(); window.scrollTo(0, 0); });
+function go(h) { if (review && !h.startsWith('#')) parkReview(); if (location.hash !== '#' + h) location.hash = h; else render(); }
+window.addEventListener('hashchange', () => { flushPage(); pageSave = null; if (keepReview) { keepReview = false; render(); return; } if (review) parkReview(); else if (parked && location.hash.slice(1) === parked.h) { const y = parked.y || 0; unpark(); render(); setTimeout(() => scrollTo(0, y), 40); return; } render(); window.scrollTo(0, 0); });
 window.addEventListener('beforeunload', e => { if (pageSave && $('#sst')?.textContent !== 'Gespeichert') { flushPage(); e.preventDefault(); } });
 document.addEventListener('click', e => {
   if (appEl.classList.contains('open') && !e.target.closest('#sidewrap,#mb')) { appEl.classList.remove('open'); return; }
   const x = e.target.closest('[data-expand]'); if (x) { setCollapsed(false); return; }
-  const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); appEl.classList.remove('open'); review = null; go(b.dataset.go); if (b.dataset.search) setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 60); }
+  const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); appEl.classList.remove('open'); if (b.dataset.cards && review) return; if (b.dataset.cards && (parked || !inCardArea())) return resumeCards(); parkReview(); go(b.dataset.go); if (b.dataset.search) setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 60); }
 });
 const crumbSep = `<span aria-hidden="true">${I.chevRight}</span>`;
 const topbar = (eyebrow, title, sub, btns = '', crumbs = '') => `<div class="top ${sub ? 'line' : ''}"><button class="iconbtn expand" data-expand aria-label="Menü einblenden" data-tip="Menü einblenden">${I.sideExpand}</button><button class="iconbtn menubtn" id="mb" aria-label="Menü">${I.sideExpand}</button><div class="tl">${crumbs ? `<nav class="crumbs" aria-label="Pfad">${crumbs}</nav>` : eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${btns ? `<div class="acts">${btns}</div>` : ''}</div>`;
@@ -419,6 +433,7 @@ function render() {
   if (!S.db) { main.innerHTML = topbar('', '§§ Herrmann', 'Die Datenbank ist nicht erreichbar. Bitte Internetverbindung prüfen und die Seite neu laden.'); bindTop(); return; }
   if (!S.ready) return;
   closePops(); drawSide(); if (review) return drawReview();
+  if (inCardArea() && cardsPos.h !== (location.hash.slice(1) || 'start')) cardsPos = { h: location.hash.slice(1) || 'start', y: 0 };
   const r = route(); appEl.classList.toggle('noside', r.v === 'home' || r.v === 'claude' || r.v === 'timer'); S.sel.clear(); S.ssel.clear();
   if (r.v === 'set') { if (S.sets.has(r.id)) vSet(r.id); else go('sets'); }
   else if (r.v === 'fall') { if (S.nodes.has(r.id) && (S.nodes.get(r.id).area || 'faelle') === CA) vNode(r.id); else go(RN()); }
@@ -575,11 +590,13 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 const statsHTML = c => `<div class="stats"><div class="stat"><div class="lbl">${I.repeat}Wiederholungen insgesamt</div><span class="val">${c.reps}</span></div><div class="stat"><div class="lbl">${I.clock}Fällige Karten</div><span class="val">${c.due}</span></div><div class="stat"><div class="lbl">${I.school}Noch nicht gelernt</div><span class="val">${c.nw}</span></div></div>`;
 function vStart() {
+  const pk = parked ? `<div class="stat parkbar"><span class="ic">${I.pause}</span><div><b>Abfrage pausiert: ${esc(parked.label || 'Karteikarten')}</b><p class="small muted">${parked.done} abgefragt, ${parked.queue.length + parked.learning.length + (parked.cur ? 1 : 0)} übrig. Du machst genau dort weiter, wo du aufgehört hast.</p></div><button class="btn" id="pkx">Beenden</button><button class="btn pri" id="pkgo">${I.play}Fortsetzen</button></div>` : '';
   const all = live(); const c = countsOf(all); const nl = newAllowed(c.nw);
   const rows = flatTree().map(x => ({ s: x.s, c: countsOf(cardsIn(x.s.id, false)) })).filter(x => x.c.due || x.c.nw).sort((a, b) => b.c.due - a.c.due || b.c.nw - a.c.nw);
-  main.innerHTML = topbar('Karteikarten', 'Start', all.length ? `Heute sind ${c.due + nl} Karten zu lernen: fällige und neue.` : 'Erstelle deine ersten Karten. Im Spaced-Repetition-Modus kommen sie genau dann wieder, wenn du sie brauchst.', `<button class="btn" id="nk">${I.plus}Karte erstellen</button><button class="btn pri" id="go" ${c.due + nl ? '' : 'disabled'}>${I.play}Alle abfragen</button>`)
+  main.innerHTML = topbar('Karteikarten', 'Start', all.length ? `Heute sind ${c.due + nl} Karten zu lernen: fällige und neue.` : 'Erstelle deine ersten Karten. Im Spaced-Repetition-Modus kommen sie genau dann wieder, wenn du sie brauchst.', `<button class="btn" id="nk">${I.plus}Karte erstellen</button><button class="btn pri" id="go" ${c.due + nl ? '' : 'disabled'}>${I.play}Alle abfragen</button>`) + pk
   + statsHTML(c) + `<div class="blk"><h2>Heute zu lernen</h2><div class="tbl">${rows.length ? setHead() + rows.map(x => setRow(x.s, x.c, { learnOwn: true })).join('') : `<div class="empty"><span class="ic lg">${I.checkCircle}</span><h3>Für heute ist alles gelernt</h3><p>Morgen geht es weiter.</p></div>`}</div></div>`;
   $('#nk').onclick = () => newCard(); $('#go').onclick = () => startReview({ scope: null, mode: 'sr', label: 'Alle Karten' }); bindSetRows();
+  if (parked) { $('#pkgo').onclick = () => resumeCards(); $('#pkx').onclick = () => { const d = parked.done; parked = null; render(); if (d) toast(`${plural(d, 'Karte', 'Karten')} abgefragt, Fortschritt gespeichert`); }; }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-learnown]'); if (b) startReview({ scope: [b.dataset.learnown], mode: 'ask', label: S.sets.get(b.dataset.learnown)?.name, own: true }); });
 
@@ -850,7 +867,7 @@ function startReview({ scope, cardIds, mode, label }) {
   if (mode === 'sr') { const due = pool.filter(isDue).sort((a, b) => Date.parse(a.srs.due) - Date.parse(b.srs.due)); const nw = pool.filter(isNew).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')).slice(0, newAllowed(Infinity)); queue = [...due, ...nw].map(c => c.id); }
   else queue = pool.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')).map(c => c.id);
   if (!queue.length) { review = null; drawSide(); main.innerHTML = topbar('Karteikarten', esc(label || 'Wiederholen'), '') + `<div class="card donecard"><span class="ic lg">${I.checkCircle}</span><h2>Alles erledigt</h2><p class="sub">Für heute sind keine Karten fällig.</p><button class="btn pri" data-go="start" style="margin-top:12px">Zur Startseite</button></div>`; bindTop(); return; }
-  review = { all: !scope && !cardIds, mode, label, queue, learning: [], done: 0, cur: null, phase: 'front', answer: '', shown: 0, anim: null, pct: 0 };
+  parked = null; review = { all: !scope && !cardIds, mode, label, queue, learning: [], done: 0, cur: null, phase: 'front', answer: '', shown: 0, anim: null, pct: 0, h: location.hash.slice(1) || 'start' };
   window.scrollTo(0, 0); nextCard();
 }
 function nextCard() {
@@ -992,7 +1009,7 @@ function drawCaseSide(r) {
   const recent = [...S.nodes.values()].filter(n => n.kind === 'page' && (n.area || 'faelle') === CA).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 3);
   side.innerHTML = `<div class="hd"><b>§§ Herrmann</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
   <div class="scroll">
-    <div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht</span></button><button class="nv mob" data-go="start">${I.cardsNav}<span>Karteikarten</span></button>${CA === 'lernstoff' ? `<button class="nv mob" data-go="faelle">${I.gavel}<span>Fälle</span></button>` : `<button class="nv mob" data-go="lernstoff">${I.book}<span>Lernstoff</span></button>`}<button class="nv mob" data-go="claude">${I.sparkles}<span>Claude</span></button><button class="nv mob" data-go="plan">${I.calendar}<span>Lernplaner</span></button><button class="nv mob" data-go="timer">${I.hourglass}<span>Timer</span></button><button class="nv ${r.v === 'faelle' ? 'on' : ''}" data-go="${RN()}">${AL().icon}<span>${AL().all}</span></button><button class="nv" id="cnp">${I.plus}<span>Neue Seite</span></button></div>
+    <div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht</span></button><button class="nv mob" data-go="start" data-cards="1">${I.cardsNav}<span>Karteikarten</span></button>${CA === 'lernstoff' ? `<button class="nv mob" data-go="faelle">${I.gavel}<span>Fälle</span></button>` : `<button class="nv mob" data-go="lernstoff">${I.book}<span>Lernstoff</span></button>`}<button class="nv mob" data-go="claude">${I.sparkles}<span>Claude</span></button><button class="nv mob" data-go="plan">${I.calendar}<span>Lernplaner</span></button><button class="nv mob" data-go="timer">${I.hourglass}<span>Timer</span></button><button class="nv ${r.v === 'faelle' ? 'on' : ''}" data-go="${RN()}">${AL().icon}<span>${AL().all}</span></button><button class="nv" id="cnp">${I.plus}<span>Neue Seite</span></button></div>
     <div class="grp"><div class="lb"><span>Zuletzt bearbeitet</span></div>${recent.length ? `<ul class="tree">${recent.map(n => `<li><button class="nv ${n.id === active ? 'on' : ''}" data-node="${esc(n.id)}">${I.fileText}<span>${esc(ntitle(n))}</span></button></li>`).join('')}</ul>` : '<p class="hint">Noch keine Seiten.</p>'}</div>
     <div class="grp"><div class="lb"><span>Ordner</span><button id="cx" aria-label="Alle aufklappen" data-tip="${S.copen.size ? 'Alle zuklappen' : 'Alle aufklappen'}">${I.expandAll}</button><button id="cnf" aria-label="Ordner erstellen" data-tip="Ordner erstellen">${I.plus}</button></div>${nkids(null).length ? `<ul class="tree">${nkids(null).map(n => caseTreeNode(n, active)).join('')}</ul>` : `<p class="hint">${AL().hint}</p>`}</div>
   </div>
@@ -1435,7 +1452,7 @@ function drawPlanSide(r) {
   const gs = goalsSorted(true); const tab = r.v === 'plan' ? PT() : null; const nv = (h, t, ic, lbl, cnt) => `<button class="nv ${tab === t ? 'on' : ''}" data-go="${h}">${ic}<span>${lbl}</span>${cnt ? `<span class="cnt">${cnt}</span>` : ''}</button>`;
   const open = todosFor(dayKey()).filter(t => !t.doneAt).length;
   side.innerHTML = `<div class="hd"><b>${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</b><button class="iconbtn" id="col" aria-label="Menü ausblenden" data-tip="Menü ausblenden">${I.sideCollapse}</button></div>
-  <div class="scroll"><div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht (Home)</span></button><button class="nv mob" data-go="start">${I.cardsNav}<span>Karteikarten</span></button>${nv('plan', 'uebersicht', I.home, 'Übersicht')}${nv('plan-plan', 'plan', I.calendar, 'Mein Plan')}${nv('plan-todos', 'todos', I.checklist, 'To-dos', open)}${nv('plan-ziele', 'ziele', I.target, 'Lernziele')}</div>
+  <div class="scroll"><div class="grp"><button class="nv mob" data-go="home">${I.home}<span>Übersicht (Home)</span></button><button class="nv mob" data-go="start" data-cards="1">${I.cardsNav}<span>Karteikarten</span></button>${nv('plan', 'uebersicht', I.home, 'Übersicht')}${nv('plan-plan', 'plan', I.calendar, 'Mein Plan')}${nv('plan-todos', 'todos', I.checklist, 'To-dos', open)}${nv('plan-ziele', 'ziele', I.target, 'Lernziele')}</div>
     <div class="grp"><div class="lb"><span>Deine Lernziele</span><button id="gnew" aria-label="Lernziel anlegen" data-tip="Lernziel anlegen">${I.plus}</button></div>${gs.length ? `<ul class="tree">${gs.map(g => `<li><button class="nv ${r.v === 'ziel' && r.id === g.id ? 'on' : ''}" data-go="ziel-${esc(g.id)}">${g.kind === 'klausur' ? I.gavel : I.target}<span>${esc(gName(g))}</span><span class="cnt">${daysUntil(g.date) < 0 ? '–' : daysUntil(g.date) === 0 ? 'heute' : daysUntil(g.date) + ' T'}</span></button></li>`).join('')}</ul>` : '<p class="hint">Noch keine Lernziele.</p>'}</div></div>
   <div class="ft"><button class="nv" data-go="einstellungen">${I.gear}<span>Einstellungen</span></button></div>`;
   $('#col').onclick = () => { if (innerWidth <= 900) appEl.classList.remove('open'); else setCollapsed(true); };
