@@ -573,7 +573,7 @@ function vHome() {
   const rows = flatTree().map(x => ({ s: x.s, c: countsOf(cardsIn(x.s.id, false)) })).filter(x => x.c.due).sort((a, b) => b.c.due - a.c.due).slice(0, 6);
   const recent = [...all].filter(x => x.srs?.last_review).sort((a, b) => b.srs.last_review.localeCompare(a.srs.last_review)).slice(0, 5);
   main.innerHTML = topbar('Dein Überblick', 'Willkommen zurück, Michel!', `${WD[now.getDay()]}, ${now.getDate()}. ${now.toLocaleDateString('de-DE', { month: 'long' })} · ${plural(st, 'Tag', 'Tage')} Streak`, `<button class="btn pri" id="wl" ${c.due + nl ? '' : 'disabled'}>Weiterlernen</button>`)
-  + `<div class="blk" id="hplan"></div><div class="hgrid">
+  + `<div class="blk" id="htodo"></div><div class="blk" id="hplan"></div><div class="hgrid">
     <div class="stat hc"><div class="hh">${I.clock}Lernzeit heute</div><div class="big"><b>${Math.floor(todayMin / 60)}</b>h <b>${todayMin % 60}</b>min</div>
       <div class="bars">${days.map((d, i) => `<div class="bc" title="${d.name}: ${d.min} min"><span class="bv">${d.min}</span><i class="${d.today ? 'td' : ''}" style="height:${Math.max(2, d.min / mx * 100)}%;animation-delay:${i * 40}ms"></i><span class="bl">${d.lbl}</span></div>`).join('')}</div></div>
     <div class="stat hc"><div class="hh">${I.flame}Streak</div><div class="big"><b>${st}</b>${st === 1 ? 'Tag' : 'Tage'}</div>
@@ -587,7 +587,7 @@ function vHome() {
   <div class="blk"><div class="shd"><h2 style="display:flex;align-items:center;gap:8px">Offene Fälle<span id="hcount"></span></h2><a href="#faelle" class="link">Alle Fälle</a></div><div class="tbl" id="hcases"></div></div>
   ${recent.length ? `<div class="blk"><div class="shd"><h2>Zuletzt abgefragt</h2></div><div class="tbl">${recent.map(x => `<div class="tw" style="grid-template-columns:minmax(0,1fr) auto"><div class="ctitle" data-view="${esc(x.id)}"><span class="ic">${TYPE_IC[x.content?.type || 'standard']}</span><div class="tx"><span class="t">${esc(titleOf(x))}</span></div></div>${statusTag(x)}</div>`).join('')}</div></div>` : ''}`;
   $('#wl').onclick = () => startReview({ scope: null, mode: 'sr', label: 'Alle Karten' });
-  drawHomeCases(); drawHomePlan();
+  drawHomeCases(); drawHomeTodos(); drawHomePlan();
   main.querySelectorAll('[data-view]').forEach(el => el.onclick = () => viewCard(el.dataset.view));
   bindSetRows();
 }
@@ -1381,9 +1381,9 @@ function taskRows(g, d) {
   if (d.cases.length) rows.push({ ic: I.gavel, t: 'Fälle lösen', n: `${Math.min(d.caseD, d.caseT)} / ${d.caseT}`, done: d.caseD >= d.caseT, b: bar(d.caseD, d.caseT), act: d.open.length && d.caseD < d.caseT ? `<button class="btn sm" data-gc="${esc(d.open[0].id)}">${I.fileText}Nächster Fall</button>` : '' });
   return rows;
 }
-function goalCard(g, big = false) {
+function goalCard(g, big = false, noTodos = false) {
   const d = goalData(g); const rows = taskRows(g, d);
-  const tds = todosFor(dayKey()).filter(t => t.goalId === g.id);
+  const tds = noTodos ? [] : todosFor(dayKey()).filter(t => t.goalId === g.id);
   return `<div class="stat gcard">
     <div class="ghead"><div class="gcount ${d.left <= 7 ? 'soon' : ''}"><b>${d.left < 0 ? '✓' : d.left === 0 ? '!' : d.left}</b><span>${d.left < 0 ? 'vorbei' : d.left === 0 ? 'Heute' : d.left === 1 ? 'Tag' : 'Tage'}</span></div>
       <div class="gtt"><p class="small muted" style="margin:0">${g.kind === 'klausur' ? 'Klausur' : 'Lernziel'} · ${fmtDay(g.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p><h3><button class="lnk" data-gopen="${esc(g.id)}">${esc(gName(g))}</button></h3>
@@ -1394,7 +1394,7 @@ function goalCard(g, big = false) {
     ${big && (g.nodeIds.length || d.roots.length) ? `<div class="gtasks"><p class="lb2">Inhalte</p><div class="gchips">${d.roots.map(id => `<button class="tag" data-open="${esc(id)}">${I.stack}${esc(S.sets.get(id).name)}</button>`).join('')}${g.nodeIds.map(id => S.nodes.get(id)).filter(Boolean).map(n => `<button class="tag" data-nodego="${esc(n.id)}">${n.area === 'lernstoff' ? I.book : I.gavel}${esc(ntitle(n))}</button>`).join('')}</div></div>` : ''}
   </div>`;
 }
-const todosFor = day => [...S.todos.values()].filter(t => t.date === day || (!t.doneAt && t.date && t.date < day)).sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.position - b.position);
+const todosFor = day => [...S.todos.values()].filter(t => t.date === day || (t.date && t.date < day && (!t.doneAt || dayKey(new Date(t.doneAt)) === day))).sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.position - b.position);
 const todoRow = t => `<div class="todo ${t.doneAt ? 'ok' : ''}" data-tdrow="${esc(t.id)}"><button class="tdchk" data-tdchk="${esc(t.id)}" role="checkbox" aria-checked="${!!t.doneAt}" aria-label="Erledigt">${I.check}</button><span class="tdt">${esc(t.text)}</span>${t.date && t.date < dayKey() && !t.doneAt ? '<span class="tag due">überfällig</span>' : ''}${t.goalId && S.goals.has(t.goalId) ? `<span class="small muted tdg">${esc(gName(S.goals.get(t.goalId)))}</span>` : ''}${t.date && route().v === 'plan' && PT() === 'todos' ? `<span class="small muted">${fmtDay(t.date)}</span>` : ''}<button class="iconbtn sm" data-tdmenu="${esc(t.id)}" aria-label="Weitere Aktionen">${I.dots}</button></div>`;
 const PT = () => { const h = location.hash.slice(1); return h === 'plan-plan' ? 'plan' : h === 'plan-todos' ? 'todos' : h === 'plan-ziele' ? 'ziele' : 'uebersicht'; };
 function bindPlan(root = main) {
@@ -1409,7 +1409,7 @@ function bindPlan(root = main) {
     { label: 'Bearbeiten', icon: I.pen, act: () => goalDialog(g) },
     { label: 'To-do hinzufügen', icon: I.plus, act: () => todoDialog(null, g.id) },
     { sep: 1 }, { label: 'Löschen', icon: I.trash, danger: true, act: async () => { if (await ask('Lernziel löschen?', `„${gName(g)}“ wird gelöscht. Deine Karten, Fälle und To-dos bleiben erhalten.`, 'Löschen', true)) { await delRow('goals', S.goals, g.id); if (route().v === 'ziel') go('plan-ziele'); else render(); } } }]); });
-  root.querySelectorAll('[data-tdchk]').forEach(b => b.onclick = async () => { const t = S.todos.get(b.dataset.tdchk); t.doneAt = t.doneAt ? null : new Date().toISOString(); b.closest('.todo').classList.toggle('ok', !!t.doneAt); b.setAttribute('aria-checked', !!t.doneAt); await saveTodo(t); setTimeout(() => { if (route().v === 'home') drawHomePlan(); else render(); }, 180); });
+  root.querySelectorAll('[data-tdchk]').forEach(b => b.onclick = async () => { const t = S.todos.get(b.dataset.tdchk); t.doneAt = t.doneAt ? null : new Date().toISOString(); b.closest('.todo').classList.toggle('ok', !!t.doneAt); b.setAttribute('aria-checked', !!t.doneAt); await saveTodo(t); setTimeout(() => { if (route().v === 'home') { drawHomeTodos(); drawHomePlan(); } else render(); }, 180); });
   root.querySelectorAll('[data-tdmenu]').forEach(b => b.onclick = () => { const t = S.todos.get(b.dataset.tdmenu); popMenu(b, [
     { label: 'Bearbeiten', icon: I.pen, act: () => todoDialog(t) },
     { sep: 1 }, { label: 'Löschen', icon: I.trash, danger: true, act: async () => { await delRow('todos', S.todos, t.id); toast('To-do gelöscht'); render(); } }]); });
@@ -1515,11 +1515,21 @@ function vGoal(id) {
   main.querySelector('[data-tnew]').onclick = () => todoDialog(null, g.id);
   bindPlan();
 }
+function drawHomeTodos() {
+  const box = $('#htodo'); if (!box) return; const today = dayKey();
+  const list = todosFor(today).sort((a, b) => !!a.doneAt - !!b.doneAt || (a.date || '').localeCompare(b.date || '') || a.position - b.position);
+  const open = list.filter(t => !t.doneAt).length, done = list.length - open;
+  box.innerHTML = `<div class="shd"><h2 style="display:flex;align-items:center;gap:8px">Heute zu tun${list.length ? `<span class="tag ${open ? 'due' : 'done'}">${open ? `${open} offen` : `${I.check}Alles erledigt`}</span>` : ''}</h2><div class="acts" style="gap:12px"><a href="#plan-todos" class="link">Alle To-dos</a><button class="btn sm" id="htnew">${I.plus}To-do</button></div></div>`
+    + (list.length ? `<div class="stat tdlist">${list.map(todoRow).join('')}</div>${done && open ? `<p class="small muted" style="margin:8px 0 0">${plural(done, 'Aufgabe', 'Aufgaben')} heute schon erledigt.</p>` : ''}`
+      : `<div class="stat hplan0"><span class="ic lg">${I.checklist}</span><div><b>Für heute ist nichts geplant</b><p class="small muted">Lege To-dos mit Datum an, zum Beispiel für die ganze Woche. Hier siehst du dann jeden Tag, was noch ansteht.</p></div></div>`);
+  $('#htnew').onclick = () => todoDialog(null);
+  bindPlan(box);
+}
 function drawHomePlan() {
   const box = $('#hplan'); if (!box) return; const gs = goalsSorted();
   if (!gs.length) { box.innerHTML = `<div class="stat hplan0"><span class="ic lg">${I.target}</span><div><b>Klausuren im Blick</b><p class="small muted">Lege deine Klausuren mit Datum an. Hier siehst du dann den Countdown und was heute ansteht.</p></div><button class="btn" data-gnew>${I.plus}Lernziel anlegen</button></div>`; box.querySelector('[data-gnew]').onclick = () => goalDialog(null); return; }
   const g = gs[0]; const more = gs.slice(1, 4); const otd = todosFor(dayKey()).filter(t => !t.doneAt && t.goalId !== g.id).length;
-  box.innerHTML = goalCard(g) + (more.length || otd ? `<div class="gmore">${more.map(x => `<button class="tag" data-gopen="${esc(x.id)}">${x.kind === 'klausur' ? I.gavel : I.target}${esc(gName(x))} · ${leftTxt(daysUntil(x.date))}</button>`).join('')}${otd ? `<button class="tag" data-go="plan">${I.checklist}${plural(otd, 'weiteres To-do', 'weitere To-dos')} heute</button>` : ''}<button class="tag" data-go="plan-plan">${I.calendar}Zum Lernplan</button></div>` : '');
+  box.innerHTML = goalCard(g, false, true) + (more.length ? `<div class="gmore">${more.map(x => `<button class="tag" data-gopen="${esc(x.id)}">${x.kind === 'klausur' ? I.gavel : I.target}${esc(gName(x))} · ${leftTxt(daysUntil(x.date))}</button>`).join('')}<button class="tag" data-go="plan-plan">${I.calendar}Zum Lernplan</button></div>` : '');
   bindPlan(box);
 }
 /* ================= Timer (Countdowns, schwebendes Fenster) ================= */
